@@ -1,0 +1,93 @@
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:9.5.3'
+    }
+}
+
+apply plugin: 'com.android.application'
+// AGP 9.x has Kotlin built in — do not apply 'org.jetbrains.kotlin.android'
+
+android {
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.readerrabbit"
+        minSdk 21
+        targetSdk 34
+    }
+
+    namespace 'com.readerrabbit'
+
+    signingConfigs {
+        release {
+            storeFile file('../release-keystore.jks')
+            storePassword 'readerrabbit123'
+            keyAlias 'readerrabbit'
+            keyPassword 'readerrabbit123'
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    // Kotlin JVM target is set via kotlin.compiler.options in gradle.properties
+    lint {
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:1.9.20'
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+}
+
+def assetsDir = file("../../assets")
+def appAssetsDir = file("src/main/assets")
+
+task copyGameAssets(type: Copy) {
+    from assetsDir
+    into appAssetsDir
+}
+
+// Register asset copy as a dependency of the assembly tasks after evaluation.
+afterEvaluate {
+    tasks.named('assembleDebug') {
+        dependsOn copyGameAssets
+    }
+    tasks.named('assembleRelease') {
+        dependsOn copyGameAssets
+    }
+    tasks.named('mergeDebugAssets') {
+        dependsOn copyGameAssets
+    }
+    tasks.named('mergeReleaseAssets') {
+        dependsOn copyGameAssets
+    }
+    tasks.named('lintVitalAnalyzeRelease') {
+        dependsOn copyGameAssets
+    }
+    tasks.named('generateReleaseLintVitalReportModel') {
+        dependsOn copyGameAssets
+    }
+    tasks.named('generateDebugLintReportModel') {
+        dependsOn copyGameAssets
+    }
+    tasks.named('lintDebug') {
+        dependsOn copyGameAssets
+    }
+    tasks.named('lintAnalyzeDebug') {
+        dependsOn copyGameAssets
+    }
+}

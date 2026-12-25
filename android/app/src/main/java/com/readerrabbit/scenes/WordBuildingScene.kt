@@ -1,0 +1,138 @@
+package com.readerrabbit.scenes
+
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Rect
+import android.view.MotionEvent
+import com.readerrabbit.assets.AssetLoader
+import com.readerrabbit.assets.SoundManager
+import kotlin.random.Random
+
+class WordBuildingScene(
+        private val assetLoader: AssetLoader,
+        private val soundManager: SoundManager) : Scene() {
+
+    private data class LetterButton(val letter: Char, val rect: Rect)
+
+    private val words = listOf("CAT", "DOG", "SUN", "EGG", "BUS", "COW", "PIG", "HEN", "BOX", "TOP", "RED", "BLUE", "FISH", "CAKE")
+    private var currentWord = ""
+    private var blanks = IntArray(0) // indices that need filling
+    private var filled = BooleanArray(0)
+    private var letters = mutableListOf<LetterButton>()
+    private var lastWidth = 720
+    private var lastHeight = 1280
+
+    private var feedbackMsg: String? = null
+    private var feedbackColor = Color.GREEN
+    private var lastFeedbackTime = 0L
+    private var score = 0
+    private var rounds = 0
+
+    private val titlePaint = Paint().apply { textSize = 44f; color = Color.BLACK; isAntiAlias = true }
+    private val slotPaint = Paint().apply { textSize = 64f; color = Color.BLACK; isAntiAlias = true }
+    private val buttonPaint = Paint().apply { color = Color.rgb(0x4C, 0xC4, 0x6F); isAntiAlias = true }
+    private val buttonText = Paint().apply { textSize = 34f; color = Color.WHITE; isAntiAlias = true }
+    private val feedbackPaint = Paint().apply { textSize = 34f; isAntiAlias = true }
+    private val infoPaint = Paint().apply { textSize = 30f; color = Color.DKGRAY; isAntiAlias = true }
+
+    override fun onShow() { nextRound(); }
+
+    private fun nextRound() {
+        feedbackMsg = null
+        currentWord = words[Random.nextInt(words.size)]
+        val need = currentWord.length.coerceAtLeast(1)
+        val count = (2..3).random()
+        blanks = (0 until currentWord.length).shuffled().take(count.coerceAtMost(currentWord.length)).sorted().toIntArray()
+        filled = BooleanArray(currentWord.length)
+        rounds++
+        layoutLetters()
+    }
+
+    private fun layoutLetters() {
+        letters.clear()
+        // pool: missing letters + one distractor
+        val missing = blanks.map { currentWord[it] }.distinct().toMutableList()
+        val distractor = ('A'..'Z').filter { c -> !currentWord.contains(c) }.random()
+        missing.add(distractor)
+        val shuffled = missing.shuffled()
+        val w = lastWidth
+        val bw = (w * 0.15).toInt()
+        val bh = 80
+        val pad = 16
+        for ((i, ch) in shuffled.withIndex()) {
+            val col = i % 4
+            val row = i / 4
+            val x = pad + col * (bw + pad)
+            val y = lastHeight * 2 / 3 + row * (bh + pad)
+            letters.add(LetterButton(ch, Rect(x, y, x + bw, y + bh)))
+        }
+    }
+
+    override fun update(): Boolean {
+        if (feedbackMsg != null && System.currentTimeMillis() - lastFeedbackTime > 1000L) {
+            nextRound()
+        }
+        return true
+    }
+
+    override fun render(canvas: Canvas) {
+        lastWidth = canvas.width.toInt()
+        lastHeight = canvas.height.toInt()
+        canvas.drawColor(Color.WHITE)
+        drawBackButton(canvas, lastWidth, lastHeight)
+        canvas.drawText("Build the word!", 24f, 120f, titlePaint)
+        canvas.drawText("Score: $score / $rounds", (lastWidth - 260).toFloat(), 120f, infoPaint)
+        // word display
+        var x = 80f
+        for ((idx, ch) in currentWord.withIndex()) {
+            val show = (idx !in blanks) || filled[idx]
+            val label = if (show) ch.toString() else "_"
+            canvas.drawText(label, x, 300f, slotPaint)
+            x += 90f
+        }
+        layoutLetters()
+        for (b in letters) {
+            canvas.drawRect(b.rect, buttonPaint)
+            canvas.drawText(b.letter.toString(), b.rect.centerX().toFloat() - 12, b.rect.centerY().toFloat() + 12, buttonText)
+        }
+        if (feedbackMsg != null) {
+            feedbackPaint.color = feedbackColor
+            canvas.drawText(feedbackMsg!!, 40f, lastHeight * 0.5f, feedbackPaint)
+        }
+    }
+
+    override fun onTouch(event: MotionEvent): Boolean {
+        if (event.action != MotionEvent.ACTION_DOWN) return false
+        val x = event.x.toInt(); val y = event.y.toInt()
+        for (b in letters) {
+            if (b.rect.contains(x, y)) {
+                // correct if letter is one of the still-missing blanks
+                val blanksLeft = blanks.filterIndexed { i, v -> !filled[v] }
+                if (blanksLeft.any { currentWord[it] == b.letter }) {
+                    // fill all blanks with this letter (handles repeated letters)
+                    for (idx in blanks) if (currentWord[idx] == b.letter) filled[idx] = true
+                    letters.remove(b)
+                    if (blanks.all { filled[it] }) {
+                        feedbackMsg = "GREAT JOB! 🎉"
+                        feedbackColor = Color.GREEN
+                        score++
+                        soundManager.playEffect("audio/tone_correct.wav")
+                    } else {
+                        feedbackMsg = "GOOD!"
+                        feedbackColor = Color.GREEN
+                        soundManager.playEffect("audio/tone_correct.wav")
+                    }
+                    lastFeedbackTime = System.currentTimeMillis()
+                } else {
+                    feedbackMsg = "TRY AGAIN"
+                    feedbackColor = Color.RED
+                    soundManager.playEffect("audio/tone_wrong.wav")
+                    lastFeedbackTime = System.currentTimeMillis()
+                }
+                return true
+            }
+        }
+        return false
+    }
+}

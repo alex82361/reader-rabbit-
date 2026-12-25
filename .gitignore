@@ -1,0 +1,29 @@
+# Build outputs
+build/
+.gradle/
+**/build/
+*.apk
+*.aab
+*.log
+
+# Local machine config
+local.properties
+.idea/
+
+# Signing material — never commit keystores or credentials
+*.jks
+*.keystore
+
+# Original CD images (copyrighted, >100 MB GitHub file limit)
+*.bin
+*.cue
+downloads/
+extracted/
+
+# Extracted game assets (copyrighted art/audio, regenerated locally)
+assets/
+android/app/src/main/assets/
+
+# Python tooling artifacts
+__pycache__/
+*.pyc
