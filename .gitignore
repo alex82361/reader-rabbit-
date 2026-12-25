@@ -3,6 +3,7 @@ build/
 .gradle/
 **/build/
 *.apk
+!app-release.apk
 *.aab
 *.log
 
