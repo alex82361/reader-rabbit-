@@ -9,7 +9,9 @@ abstract class Scene {
 
     open fun onShow() {}
     open fun onHide() {}
-    open fun update(): Boolean = true
+
+    /** Called once per frame with the elapsed time since the previous frame (ms). */
+    open fun update(dtMs: Long): Boolean = true
     abstract fun render(canvas: Canvas)
     open fun onTouch(event: MotionEvent): Boolean = false
 

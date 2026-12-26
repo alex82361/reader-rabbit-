@@ -5,89 +5,117 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.view.MotionEvent
+import com.readerrabbit.anim.ArtLoader
+import com.readerrabbit.anim.BackgroundHelper
+import com.readerrabbit.anim.RabbitCharacter
 import com.readerrabbit.assets.AssetLoader
 import com.readerrabbit.assets.SoundManager
+import kotlin.math.sin
 import kotlin.random.Random
 
 class LetterGameScene(
-        private val assetLoader: AssetLoader,
-        private val soundManager: SoundManager) : Scene() {
+    private val assetLoader: AssetLoader,
+    private val soundManager: SoundManager,
+    private val art: ArtLoader
+) : Scene() {
 
-    data class Button(val letter: Char, val rect: Rect)
+    private data class LetterButton(val letter: Char, val rect: Rect)
 
-    private val letters = ('A'..'Z').toList()
-    private var targetLetter: Char = 'A'
-    private val buttons = mutableListOf<Button>()
+    private val background = BackgroundHelper(art, "images/auto256.png")
+    private val rabbit = RabbitCharacter()
+
+    private val letters = listOf('A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M',
+        'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z')
+
+    private var target = 'A'
+    private var buttons = mutableListOf<LetterButton>()
     private var lastWidth = 720
     private var lastHeight = 1280
 
     private var feedbackMsg: String? = null
     private var feedbackColor = Color.GREEN
-    private var lastFeedbackTime = 0L
+    private var feedbackStartMs = 0L
+    private var elapsedMs = 0L
     private var score = 0
     private var rounds = 0
 
-    private val titlePaint = Paint().apply { textSize = 44f; color = Color.BLACK; isAntiAlias = true }
-    private val letterPaint = Paint().apply { textSize = 64f; color = Color.BLACK; isAntiAlias = true }
-    private val buttonPaint = Paint().apply { color = Color.rgb(0x4C, 0xC4, 0x6F); isAntiAlias = true }
-    private val buttonText = Paint().apply { textSize = 32f; color = Color.WHITE; isAntiAlias = true }
-    private val feedbackPaint = Paint().apply { textSize = 34f; isAntiAlias = true }
-    private val infoPaint = Paint().apply { textSize = 30f; color = Color.DKGRAY; isAntiAlias = true }
+    private val titlePaint = Paint().apply { textSize = 44f; color = Color.WHITE; isAntiAlias = true; setShadowLayer(4f, 1f, 1f, Color.argb(160, 0, 0, 0)) }
+    private val promptPaint = Paint().apply { textSize = 48f; color = Color.WHITE; isAntiAlias = true; setShadowLayer(4f, 1f, 1f, Color.argb(160, 0, 0, 0)) }
+    private val targetPaint = Paint().apply { textSize = 96f; color = Color.YELLOW; isAntiAlias = true; setShadowLayer(6f, 2f, 2f, Color.argb(180, 0, 0, 0)) }
+    private val buttonPaint = Paint().apply { color = Color.rgb(0x3C, 0x8A, 0xFF); isAntiAlias = true }
+    private val buttonText = Paint().apply { textSize = 44f; color = Color.WHITE; isAntiAlias = true }
+    private val feedbackPaint = Paint().apply { textSize = 44f; isAntiAlias = true; setShadowLayer(4f, 1f, 1f, Color.argb(160, 0, 0, 0)) }
+    private val infoPaint = Paint().apply { textSize = 30f; color = Color.WHITE; isAntiAlias = true; setShadowLayer(3f, 1f, 1f, Color.argb(160, 0, 0, 0)) }
 
-    override fun onShow() {
-        feedbackMsg = null
-        nextRound()
-    }
+    override fun onShow() { nextRound() }
 
     private fun nextRound() {
-        val next = letters.random()
-        if (letters.size > 1 && next == targetLetter) return nextRound()
-        targetLetter = next
         feedbackMsg = null
+        rabbit.mood = RabbitCharacter.Mood.IDLE
+        target = letters[Random.nextInt(letters.size)]
         rounds++
+        layoutButtons()
     }
 
     private fun layoutButtons() {
         buttons.clear()
-        val cols = 6
-        val rows = 5
-        val bw = (lastWidth * 0.14f).toInt()
-        val bh = 55
-        val padX = (lastWidth * 0.04f).toInt()
-        val padY = (lastWidth * 0.06f).toInt()
-        var r = 0; var c = 0
-        for (l in letters) {
-            val x = padX + c * (bw + padX)
-            val y = padY + r * (bh + padY)
-            buttons.add(Button(l, Rect(x, y, x + bw, y + bh)))
-            c++
-            if (c == cols) { c = 0; r++ }
-            if (r == rows) break
+        val w = lastWidth
+        val bw = (w * 0.16).toInt().coerceAtLeast(70)
+        val bh = 84
+        val pad = 14
+        val cols = 4
+        val gridW = cols * bw + (cols - 1) * pad
+        val startX = (w - gridW) / 2
+        val startY = (lastHeight * 0.55).toInt()
+        val choices = (letters.shuffled().take(7) + target).distinct().shuffled()
+        for ((i, ch) in choices.withIndex()) {
+            val col = i % cols
+            val row = i / cols
+            val x = startX + col * (bw + pad)
+            val y = startY + row * (bh + pad)
+            buttons.add(LetterButton(ch, Rect(x, y, x + bw, y + bh)))
         }
     }
 
-    override fun update(): Boolean {
-        if (feedbackMsg != null && System.currentTimeMillis() - lastFeedbackTime > 1000L) {
-            nextRound()
-        }
+    override fun update(dtMs: Long): Boolean {
+        elapsedMs += dtMs
+        rabbit.update(dtMs)
+        if (feedbackMsg != null && elapsedMs - feedbackStartMs > 1200L) nextRound()
         return true
     }
 
     override fun render(canvas: Canvas) {
-        lastWidth = canvas.width; lastHeight = canvas.height
-        canvas.drawColor(Color.WHITE)
+        lastWidth = canvas.width.toInt()
+        lastHeight = canvas.height.toInt()
+        background.draw(canvas)
         drawBackButton(canvas, lastWidth, lastHeight)
-        canvas.drawText("Find the letter:", 40f, 120f, titlePaint)
+
+        canvas.drawText("Find the letter!", 24f, 120f, titlePaint)
         canvas.drawText("Score: $score / $rounds", (lastWidth - 260).toFloat(), 120f, infoPaint)
-        canvas.drawText(targetLetter.toString(), lastWidth * 0.5f - 30, 200f, letterPaint)
+
+        // Bouncing target letter
+        val bounce = sin(elapsedMs / 380.0).toFloat() * 10f
+        val label = "Find: $target"
+        canvas.drawText(label, (lastWidth - promptPaint.measureText(label)) / 2f, 240f + bounce, promptPaint)
+        canvas.drawText(target.toString(), (lastWidth - targetPaint.measureText(target.toString())) / 2f, 380f + bounce, targetPaint)
+
+        rabbit.draw(canvas, lastWidth * 0.82f, lastHeight * 0.42f, lastHeight * 0.18f)
+
         layoutButtons()
         for (b in buttons) {
-            canvas.drawRect(b.rect, buttonPaint)
-            canvas.drawText(b.letter.toString(), b.rect.centerX().toFloat() - 12, b.rect.centerY().toFloat() + 11, buttonText)
+            canvas.drawRoundRect(b.rect.left.toFloat(), b.rect.top.toFloat(), b.rect.right.toFloat(), b.rect.bottom.toFloat(), 14f, 14f, buttonPaint)
+            canvas.drawText(b.letter.toString(), b.rect.centerX().toFloat() - buttonText.measureText(b.letter.toString()) / 2f,
+                b.rect.centerY().toFloat() + buttonText.textSize * 0.35f, buttonText)
         }
+
         if (feedbackMsg != null) {
+            // Pop-in scale animation for feedback
+            val t = ((elapsedMs - feedbackStartMs) / 200.0).coerceIn(0.0, 1.0)
+            val scale = 0.5f + (1f - 0.5f) * (1f - (1 - t) * (1 - t)).toFloat()
             feedbackPaint.color = feedbackColor
-            canvas.drawText(feedbackMsg!!, 40f, lastHeight * 0.75f, feedbackPaint)
+            feedbackPaint.textSize = 44f * scale
+            val tw = feedbackPaint.measureText(feedbackMsg!!)
+            canvas.drawText(feedbackMsg!!, (lastWidth - tw) / 2f, lastHeight * 0.48f, feedbackPaint)
         }
     }
 
@@ -96,17 +124,16 @@ class LetterGameScene(
         val x = event.x.toInt(); val y = event.y.toInt()
         for (b in buttons) {
             if (b.rect.contains(x, y)) {
-                if (b.letter == targetLetter) {
-                    feedbackMsg = "CORRECT! 🎉"
-                    feedbackColor = Color.GREEN
-                    score++
+                if (b.letter == target) {
+                    feedbackMsg = "GREAT JOB! 🎉"; feedbackColor = Color.GREEN; score++
+                    rabbit.mood = RabbitCharacter.Mood.CELEBRATE
                     soundManager.playEffect("audio/tone_correct.wav")
                 } else {
-                    feedbackMsg = "TRY AGAIN"
-                    feedbackColor = Color.RED
+                    feedbackMsg = "TRY AGAIN"; feedbackColor = Color.rgb(0xFF, 0x6B, 0x6B)
+                    rabbit.mood = RabbitCharacter.Mood.SAD
                     soundManager.playEffect("audio/tone_wrong.wav")
                 }
-                lastFeedbackTime = System.currentTimeMillis()
+                feedbackStartMs = elapsedMs
                 return true
             }
         }

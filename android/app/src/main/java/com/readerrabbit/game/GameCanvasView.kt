@@ -8,6 +8,7 @@ import android.util.Log
 import android.view.MotionEvent
 import android.view.SurfaceView
 import android.view.SurfaceHolder
+import com.readerrabbit.anim.ArtLoader
 import com.readerrabbit.assets.AssetLoader
 import com.readerrabbit.assets.SoundManager
 import com.readerrabbit.scenes.Scene
@@ -22,10 +23,11 @@ const val TAG_CANVAS = "GameCanvasView"
 class GameCanvasView(context: Context, private val assetLoader: AssetLoader, private val soundManager: SoundManager) : SurfaceView(context) {
 
     private val sceneManager = SceneManager()
-    private val menuScene = MenuScene(assetLoader, soundManager)
-    private val letterScene = LetterGameScene(assetLoader, soundManager)
-    private val wordScene = WordBuildingScene(assetLoader, soundManager)
-    private val mathScene = MathScene(assetLoader, soundManager)
+    private val art = ArtLoader(context.assets)
+    private val menuScene = MenuScene(assetLoader, soundManager, art)
+    private val letterScene = LetterGameScene(assetLoader, soundManager, art)
+    private val wordScene = WordBuildingScene(assetLoader, soundManager, art)
+    private val mathScene = MathScene(assetLoader, soundManager, art)
 
     private var running = false
     private var gameThread: Thread? = null
@@ -67,13 +69,13 @@ class GameCanvasView(context: Context, private val assetLoader: AssetLoader, pri
                 "Word Building" -> sceneManager.show(wordScene, "WordBuildingScene")
                 "Math" -> sceneManager.show(mathScene, "MathScene")
             }
-            if (label != null) assetLoader.playSound(soundManager, "assets/audio/scan_0efe48b4")
+            if (label != null) soundManager.playEffect("audio/ws109p.wav")
             return
         }
         // Back button in top-left corner returns to the menu.
         if (Scene.backRect(width, height).contains(event.x.toInt(), event.y.toInt())) {
             sceneManager.show(menuScene, "MenuScene")
-            assetLoader.playSound(soundManager, "assets/audio/scan_0efe48b4")
+            soundManager.playEffect("audio/ws109p.wav")
             return
         }
         current.onTouch(event)
@@ -121,7 +123,7 @@ class GameCanvasView(context: Context, private val assetLoader: AssetLoader, pri
 
             val current = sceneManager.currentScene
             if (current != null) {
-                current.update()
+                current.update(dt.coerceIn(0L, 100L))
             }
 
             var canvas: Canvas? = null
