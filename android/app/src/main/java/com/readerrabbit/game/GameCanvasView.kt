@@ -17,6 +17,7 @@ import com.readerrabbit.scenes.MenuScene
 import com.readerrabbit.scenes.LetterGameScene
 import com.readerrabbit.scenes.WordBuildingScene
 import com.readerrabbit.scenes.MathScene
+import com.readerrabbit.scenes.VideoLibraryScene
 
 const val TAG_CANVAS = "GameCanvasView"
 
@@ -28,6 +29,9 @@ class GameCanvasView(context: Context, private val assetLoader: AssetLoader, pri
     private val letterScene = LetterGameScene(assetLoader, soundManager, art)
     private val wordScene = WordBuildingScene(assetLoader, soundManager, art)
     private val mathScene = MathScene(assetLoader, soundManager, art)
+    private val videoLibraryScene = VideoLibraryScene(soundManager) { path ->
+        VideoPlayerActivity.start(context, path)
+    }
 
     @Volatile private var running = false
     private var gameThread: Thread? = null
@@ -70,8 +74,14 @@ class GameCanvasView(context: Context, private val assetLoader: AssetLoader, pri
                 "Math" -> sceneManager.show(mathScene, "MathScene")
                 "🎬 Intro Video" -> VideoPlayerActivity.start(context, "video/intro.mp4")
                 "🎉 Finale Video" -> VideoPlayerActivity.start(context, "video/finale.mp4")
+                "🎥 Video Library" -> sceneManager.show(videoLibraryScene, "VideoLibraryScene")
             }
             // buttonTouchedAt() already plays the click sound.
+            return
+        }
+        // Video library rows launch the player directly.
+        if (current == videoLibraryScene) {
+            videoLibraryScene.videoTouchedAt(event.x, event.y)
             return
         }
         // Back button in top-left corner returns to the menu.

@@ -8,12 +8,13 @@ The app renders entirely on an Android `Canvas` — no WebView, no database, no 
 
 | Scene | Status |
 |-------|--------|
-| Menu | ✅ Working — Letter Game, Word Building, Math buttons |
+| Menu | ✅ Working — Letter Game, Word Building, Math, Intro/Finale videos, Video Library |
 | Letter Game | ✅ Working — letter recognition rounds, correct/wrong audio feedback, scoring |
-| Word Building | 🔲 Menu stub (wired, not yet implemented) |
-| Math | 🔲 Menu stub (wired, not yet implemented) |
+| Word Building | ✅ Working |
+| Math | ✅ Working |
+| Video Library | ✅ Working — all 37 movies from the original CD |
 
-See `DECISIONS.md` for design decisions and scope notes.
+See `CHANGELOG.md` for what was restored/fixed, and `DECISIONS.md` for design decisions and scope notes.
 
 ## APKs
 

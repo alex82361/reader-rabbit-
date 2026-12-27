@@ -21,7 +21,7 @@ class MenuScene(
     private val background = BackgroundHelper(art, "images/auto256.png")
     private val rabbit = RabbitCharacter()
 
-    private val labels = listOf("Letter Game", "Word Building", "Math", "🎬 Intro Video", "🎉 Finale Video")
+    private val labels = listOf("Letter Game", "Word Building", "Math", "🎬 Intro Video", "🎉 Finale Video", "🎥 Video Library")
     private var buttons: List<Pair<String, Rect>> = emptyList()
 
     private var elapsedMs = 0L

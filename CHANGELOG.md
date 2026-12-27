@@ -1,0 +1,46 @@
+# Changelog
+
+## Unreleased — Full-media restoration & crash fixes
+
+### Added
+- **All 37 movies from the original CD** converted from Smacker `.SMK` to
+  H.264/AAC MP4 in `android/app/src/main/assets/video/` (verified decodable
+  with `ffprobe`: duration + streams for every file):
+  - Opening: `intro` (OPENERS), `opening_full` (OPENERF), `comet` (COMET),
+    `tlcin` (TLCIN), `241110`, `mv107a` (MV107A)
+  - Clock hours: `clock_01`–`clock_12` (CHSP01–CHSP12)
+  - Finale: `finale` (TFINALE), `foj2`, `foj6`, `tfb1`, `tfb2`, `tfb3`,
+    `tfmat1`, `tfmat2`, `toj3`
+  - Transit/run-in/run-out (video-only in the originals, preserved as such):
+    `btrunin`, `btrunout`, `otrunin`, `otrunout`, `ptrunin`, `ptrunout`,
+    `rtrunina`, `rtruninb`, `rtrunotc`, `rtrunout`
+- **Video Library scene** (`🎥 Video Library` menu button): scroll-free list
+  of all 37 movies; tapping a row launches `VideoPlayerActivity`.
+- **All 89 speech clips** extracted from the original `.GRP` packs
+  (`WS107A`, `WS107AP`, `WS109`, `WS109P`, `WS203`, `WSCOMMON`) into
+  `android/app/src/main/assets/audio/speech/` as numbered WAVs
+  (`<pack>_<nnn>.wav`). The packs carry no clip-name index, so clips are
+  bundled unmapped rather than guessed at.
+
+### Fixed (found by Android emulator log validation)
+- **Startup crash**: manifest activity names `.game.ReaderRabbitActivity` /
+  `.game.VideoPlayerActivity` resolved to a non-existent
+  `com.readerrabbit.game.game.*` class (`ClassNotFoundException`). Changed
+  to `.ReaderRabbitActivity` / `.VideoPlayerActivity`.
+- **Background music crash**: `SoundManager.playMusic()` called
+  `MediaPlayer.start()` before `prepare()` (error `-38`, "start called in
+  state 2" on API 36+). Added `prepare()`.
+- **Untappable Back button**: drawn at `y=16`, under the ~84 px status bar.
+  `Scene.backRect()` now starts at `y=96`.
+
+### Verified on emulator (Android 17 / API 37, `Medium_Phone_API_37.0`)
+- Menu → Letter Game → tile taps → Back → Menu ✅
+- Menu → Word Building → Back ✅
+- Menu → Math → Back ✅
+- Menu → Video Library → Clock 1 video plays (non-black frame) ✅
+- Menu → Intro Video plays ✅
+- Zero `FATAL EXCEPTION`s in the final clean run.
+
+## Earlier
+- Initial Kotlin/Android port: Menu, Letter Game, Word Building, Math
+  scenes; canvas rendering; extracted art/audio assets.
