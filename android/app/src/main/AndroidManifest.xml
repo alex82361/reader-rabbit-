@@ -6,10 +6,10 @@
         android:label="Reader Rabbit 1st Grade"
         android:theme="@style/Theme.AppCompat.NoActionBar"
         >
-        <activity android:name=".game.VideoPlayerActivity" android:exported="false"
+        <activity android:name=".VideoPlayerActivity" android:exported="false"
             android:screenOrientation="portrait"
             android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
-        <activity android:name=".game.ReaderRabbitActivity" android:exported="true">
+        <activity android:name=".ReaderRabbitActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

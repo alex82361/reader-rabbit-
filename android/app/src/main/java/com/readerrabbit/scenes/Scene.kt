@@ -19,7 +19,9 @@ abstract class Scene {
         /** Top-left "← Back" area shared by every game scene. */
         fun backRect(width: Int, height: Int): Rect {
             val w = (width * 0.18f).toInt().coerceIn(96, 200)
-            return Rect(16, 16, 16 + w, 16 + 64)
+            // Below the status bar (~84px on this density): at y=16 the
+            // button was drawn under the system bar and untappable.
+            return Rect(16, 96, 16 + w, 96 + 64)
         }
 
         private val backFill = Paint().apply { color = android.graphics.Color.WHITE; isAntiAlias = true }

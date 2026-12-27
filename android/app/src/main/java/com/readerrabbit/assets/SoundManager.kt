@@ -78,6 +78,9 @@ class SoundManager(context: Context, private val assetManager: android.content.r
                 setVolume(0.7f, 0.7f)
                 setOnCompletionListener { /* looping: never fires */ }
                 setOnErrorListener { _, _, _ -> Log.w(TAG, "music playback error: $path"); true }
+                // start() before prepare() throws "start called in
+                // state 2" / error -38 on API 36+; prepare first.
+                prepare()
             }
             musicPlayer = mp
             currentMusic = path
