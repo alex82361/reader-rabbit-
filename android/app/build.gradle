@@ -1,93 +1,57 @@
-buildscript {
-    repositories {
-        google()
-        mavenCentral()
-    }
-    dependencies {
-        classpath 'com.android.tools.build:gradle:9.5.3'
-    }
+plugins {
+    id 'com.android.application'
+    // AGP 9 ships built-in Kotlin support; applying
+    // 'org.jetbrains.kotlin.android' separately now conflicts
+    // ("extension 'kotlin' already registered").
 }
 
-apply plugin: 'com.android.application'
-// AGP 9.x has Kotlin built in — do not apply 'org.jetbrains.kotlin.android'
-
 android {
-    compileSdk 34
-
+    namespace 'com.readerrabbit.game'
+    compileSdk 36
     defaultConfig {
-        applicationId "com.readerrabbit"
-        minSdk 21
-        targetSdk 34
+        applicationId "com.readerrabbit.game"
+        minSdk 24
+        targetSdk 36
+        versionCode 4
+        versionName "1.1"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
-
-    namespace 'com.readerrabbit'
-
-    signingConfigs {
-        release {
-            storeFile file('../release-keystore.jks')
-            storePassword 'readerrabbit123'
-            keyAlias 'readerrabbit'
-            keyPassword 'readerrabbit123'
-        }
-    }
-
     buildTypes {
         release {
-            signingConfig signingConfigs.release
             minifyEnabled false
+            // Release signing is opt-in via environment variables; no
+            // credentials are committed to the repository.
+            // RR_KEYSTORE, RR_STORE_PASSWORD, RR_KEY_ALIAS, RR_KEY_PASSWORD
+            if (System.getenv('RR_KEYSTORE') && file(System.getenv('RR_KEYSTORE')).exists()) {
+                signingConfigs {
+                    release {
+                        storeFile file(System.getenv('RR_KEYSTORE'))
+                        storePassword System.getenv('RR_STORE_PASSWORD')
+                        keyAlias System.getenv('RR_KEY_ALIAS')
+                        keyPassword System.getenv('RR_KEY_PASSWORD')
+                    }
+                }
+                signingConfig signingConfigs.release
+            }
         }
     }
-
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    // Kotlin JVM target is set via kotlin.compiler.options in gradle.properties
-    lint {
-        abortOnError false
+    // Kotlin jvmTarget follows the Java toolchain under AGP 9's
+    // built-in Kotlin support (no kotlinOptions() DSL).
+    packagingOptions {
+        // SoundPool/MediaPlayer assets live under assets/ (not res/), so
+        // only duplicate-resource merging needs care here.
+        exclude 'META-INF/DEPENDENCIES'
     }
 }
 
 dependencies {
-    implementation 'org.jetbrains.kotlin:kotlin-stdlib:1.9.20'
-    implementation 'androidx.appcompat:appcompat:1.7.0'
-}
-
-def assetsDir = file("../../assets")
-def appAssetsDir = file("src/main/assets")
-
-task copyGameAssets(type: Copy) {
-    from assetsDir
-    into appAssetsDir
-}
-
-// Register asset copy as a dependency of the assembly tasks after evaluation.
-afterEvaluate {
-    tasks.named('assembleDebug') {
-        dependsOn copyGameAssets
-    }
-    tasks.named('assembleRelease') {
-        dependsOn copyGameAssets
-    }
-    tasks.named('mergeDebugAssets') {
-        dependsOn copyGameAssets
-    }
-    tasks.named('mergeReleaseAssets') {
-        dependsOn copyGameAssets
-    }
-    tasks.named('lintVitalAnalyzeRelease') {
-        dependsOn copyGameAssets
-    }
-    tasks.named('generateReleaseLintVitalReportModel') {
-        dependsOn copyGameAssets
-    }
-    tasks.named('generateDebugLintReportModel') {
-        dependsOn copyGameAssets
-    }
-    tasks.named('lintDebug') {
-        dependsOn copyGameAssets
-    }
-    tasks.named('lintAnalyzeDebug') {
-        dependsOn copyGameAssets
-    }
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    // Kotlin stdlib is supplied by the Android Gradle Plugin's Kotlin
+    // support; pinning kotlin-stdlib:1.9.20 clashed with the bundled
+    // Kotlin 2.x compiler in AGP 9.
+    testImplementation 'junit:junit:4.13.2'
 }

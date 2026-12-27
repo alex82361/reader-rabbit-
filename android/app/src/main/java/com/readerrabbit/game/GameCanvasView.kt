@@ -29,7 +29,7 @@ class GameCanvasView(context: Context, private val assetLoader: AssetLoader, pri
     private val wordScene = WordBuildingScene(assetLoader, soundManager, art)
     private val mathScene = MathScene(assetLoader, soundManager, art)
 
-    private var running = false
+    @Volatile private var running = false
     private var gameThread: Thread? = null
 
     private var width = 0
@@ -68,8 +68,10 @@ class GameCanvasView(context: Context, private val assetLoader: AssetLoader, pri
                 "Letter Game" -> sceneManager.show(letterScene, "LetterGameScene")
                 "Word Building" -> sceneManager.show(wordScene, "WordBuildingScene")
                 "Math" -> sceneManager.show(mathScene, "MathScene")
+                "🎬 Intro Video" -> VideoPlayerActivity.start(context, "video/intro.mp4")
+                "🎉 Finale Video" -> VideoPlayerActivity.start(context, "video/finale.mp4")
             }
-            if (label != null) soundManager.playEffect("audio/ws109p.wav")
+            // buttonTouchedAt() already plays the click sound.
             return
         }
         // Back button in top-left corner returns to the menu.
@@ -81,18 +83,13 @@ class GameCanvasView(context: Context, private val assetLoader: AssetLoader, pri
         current.onTouch(event)
     }
 
+    @Synchronized
     fun start() {
-        if (gameThread != null) return
+        if (gameThread?.isAlive == true) return
         running = true
-        gameThread = Thread {
-            try {
-                loop()
-            } catch (e: Exception) {
-                Log.e(TAG_CANVAS, "Game loop failed", e)
-            }
-        }
-        gameThread!!.isDaemon = true
-        gameThread!!.start()
+        gameThread = Thread({
+            try { loop() } catch (e: Exception) { Log.e(TAG_CANVAS, "Game loop failed", e) }
+        }, "ReaderRabbitGameLoop").apply { isDaemon = true; start() }
     }
 
     fun stop() {
@@ -108,23 +105,19 @@ class GameCanvasView(context: Context, private val assetLoader: AssetLoader, pri
     }
 
     private fun loop() {
-        var lastTime = System.currentTimeMillis()
+        // Monotonic clock + clamped dt: wall-clock jumps and GC pauses
+        // previously made the rabbit teleport / skip frames.
+        var lastNs = System.nanoTime()
         while (running) {
-            val now = System.currentTimeMillis()
-            val dt = now - lastTime
-            lastTime = now
-            if (dt < 16) {
-                try {
-                    Thread.sleep(16 - dt)
-                } catch (ignored: InterruptedException) {}
+            val nowNs = System.nanoTime()
+            val dtMs = ((nowNs - lastNs) / 1_000_000L).coerceIn(0L, 50L)
+            lastNs = nowNs
+            if (dtMs < 16L) {
+                try { Thread.sleep(16L - dtMs) } catch (ignored: InterruptedException) {}
             }
-
             if (!holder.surface.isValid) continue
-
             val current = sceneManager.currentScene
-            if (current != null) {
-                current.update(dt.coerceIn(0L, 100L))
-            }
+            current?.update(dtMs)
 
             var canvas: Canvas? = null
             try {
@@ -137,8 +130,8 @@ class GameCanvasView(context: Context, private val assetLoader: AssetLoader, pri
                         current.render(canvas)
                     }
                     frameCount++
-                    if (frameCount == 1 || frameCount % 60 == 0) {
-                        Log.d(TAG_CANVAS, "Frame $frameCount rendered (${width}x$height) scene=$current")
+                    if (frameCount == 1) {
+                        Log.d(TAG_CANVAS, "First frame rendered (${width}x$height) scene=$current")
                     }
                 }
             } finally {

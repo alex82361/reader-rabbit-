@@ -38,6 +38,13 @@ class LetterGameScene(
     private var elapsedMs = 0L
     private var score = 0
     private var rounds = 0
+    // Layout is generated ONCE per round (and on resize only). Previously
+    // layoutButtons() ran inside render(), so the grid re-shuffled every
+    // frame and touches hit the previous frame's rects.
+    private var layoutKey = -1
+    // True once the correct answer is tapped: input is locked until the
+    // next round starts, so a fast second tap cannot score twice.
+    private var advancing = false
 
     private val titlePaint = Paint().apply { textSize = 44f; color = Color.WHITE; isAntiAlias = true; setShadowLayer(4f, 1f, 1f, Color.argb(160, 0, 0, 0)) }
     private val promptPaint = Paint().apply { textSize = 48f; color = Color.WHITE; isAntiAlias = true; setShadowLayer(4f, 1f, 1f, Color.argb(160, 0, 0, 0)) }
@@ -53,7 +60,8 @@ class LetterGameScene(
         feedbackMsg = null
         rabbit.mood = RabbitCharacter.Mood.IDLE
         target = letters[Random.nextInt(letters.size)]
-        rounds++
+        advancing = false
+        layoutKey = -1 // force re-layout at the real canvas size
         layoutButtons()
     }
 
@@ -80,7 +88,12 @@ class LetterGameScene(
     override fun update(dtMs: Long): Boolean {
         elapsedMs += dtMs
         rabbit.update(dtMs)
-        if (feedbackMsg != null && elapsedMs - feedbackStartMs > 1200L) nextRound()
+        // Only a CORRECT answer advances. Wrong answers stay on the same
+        // round (kid can retry) and their message fades out.
+        if (feedbackMsg != null && elapsedMs - feedbackStartMs > 1200L) {
+            if (advancing) nextRound()
+            else feedbackMsg = null
+        }
         return true
     }
 
@@ -101,7 +114,8 @@ class LetterGameScene(
 
         rabbit.draw(canvas, lastWidth * 0.82f, lastHeight * 0.42f, lastHeight * 0.18f)
 
-        layoutButtons()
+        val key = lastWidth * 100000 + lastHeight
+        if (key != layoutKey) { layoutKey = key; layoutButtons() }
         for (b in buttons) {
             canvas.drawRoundRect(b.rect.left.toFloat(), b.rect.top.toFloat(), b.rect.right.toFloat(), b.rect.bottom.toFloat(), 14f, 14f, buttonPaint)
             canvas.drawText(b.letter.toString(), b.rect.centerX().toFloat() - buttonText.measureText(b.letter.toString()) / 2f,
@@ -120,12 +134,12 @@ class LetterGameScene(
     }
 
     override fun onTouch(event: MotionEvent): Boolean {
-        if (event.action != MotionEvent.ACTION_DOWN) return false
+        if (advancing || event.action != MotionEvent.ACTION_DOWN) return false
         val x = event.x.toInt(); val y = event.y.toInt()
         for (b in buttons) {
             if (b.rect.contains(x, y)) {
                 if (b.letter == target) {
-                    feedbackMsg = "GREAT JOB! 🎉"; feedbackColor = Color.GREEN; score++
+                    feedbackMsg = "GREAT JOB! 🎉"; feedbackColor = Color.GREEN; score++; rounds++; advancing = true
                     rabbit.mood = RabbitCharacter.Mood.CELEBRATE
                     soundManager.playEffect("audio/tone_correct.wav")
                 } else {

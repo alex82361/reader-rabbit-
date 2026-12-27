@@ -35,6 +35,8 @@ class MathScene(
     private var elapsedMs = 0L
     private var score = 0
     private var rounds = 0
+    private var layoutKey = -1
+    private var advancing = false
 
     private val titlePaint = Paint().apply { textSize = 44f; color = Color.WHITE; isAntiAlias = true; setShadowLayer(4f, 1f, 1f, Color.argb(160, 0, 0, 0)) }
     private val promptPaint = Paint().apply { textSize = 64f; color = Color.YELLOW; isAntiAlias = true; setShadowLayer(5f, 2f, 2f, Color.argb(180, 0, 0, 0)) }
@@ -50,7 +52,8 @@ class MathScene(
         rabbit.mood = RabbitCharacter.Mood.IDLE
         a = Random.nextInt(1, 10); b = Random.nextInt(1, 10)
         answer = a + b
-        rounds++
+        advancing = false
+        layoutKey = -1
         layoutAnswers()
     }
 
@@ -79,7 +82,9 @@ class MathScene(
     override fun update(dtMs: Long): Boolean {
         elapsedMs += dtMs
         rabbit.update(dtMs)
-        if (feedbackMsg != null && elapsedMs - feedbackStartMs > 1200L) nextRound()
+        if (feedbackMsg != null && elapsedMs - feedbackStartMs > 1200L) {
+            if (advancing) nextRound() else feedbackMsg = null
+        }
         return true
     }
 
@@ -96,7 +101,8 @@ class MathScene(
         canvas.drawText(prompt, (lastWidth - promptPaint.measureText(prompt)) / 2f, 320f + bounce, promptPaint)
         rabbit.draw(canvas, lastWidth * 0.82f, lastHeight * 0.42f, lastHeight * 0.18f)
 
-        layoutAnswers()
+        val key = lastWidth * 100000 + lastHeight
+        if (key != layoutKey) { layoutKey = key; layoutAnswers() }
         for (ans in answers) {
             canvas.drawRoundRect(ans.rect.left.toFloat(), ans.rect.top.toFloat(), ans.rect.right.toFloat(), ans.rect.bottom.toFloat(), 14f, 14f, buttonPaint)
             val label = ans.value.toString()
@@ -114,11 +120,11 @@ class MathScene(
     }
 
     override fun onTouch(event: MotionEvent): Boolean {
-        if (event.action != MotionEvent.ACTION_DOWN) return false
+        if (advancing || event.action != MotionEvent.ACTION_DOWN) return false
         val x = event.x.toInt(); val y = event.y.toInt()
         val hit = answers.firstOrNull { it.rect.contains(x, y) } ?: return false
         if (hit.value == answer) {
-            feedbackMsg = "GREAT JOB! 🎉"; feedbackColor = Color.GREEN; score++
+            feedbackMsg = "GREAT JOB! 🎉"; feedbackColor = Color.GREEN; score++; rounds++; advancing = true
             rabbit.mood = RabbitCharacter.Mood.CELEBRATE
             soundManager.playEffect("audio/tone_correct.wav")
         } else {

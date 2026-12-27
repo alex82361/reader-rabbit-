@@ -38,6 +38,8 @@ class WordBuildingScene(
     private var elapsedMs = 0L
     private var score = 0
     private var rounds = 0
+    private var layoutKey = -1
+    private var advancing = false
 
     private val titlePaint = Paint().apply { textSize = 44f; color = Color.WHITE; isAntiAlias = true; setShadowLayer(4f, 1f, 1f, Color.argb(160, 0, 0, 0)) }
     private val slotPaint = Paint().apply { textSize = 64f; color = Color.WHITE; isAntiAlias = true; setShadowLayer(4f, 1f, 1f, Color.argb(160, 0, 0, 0)) }
@@ -55,7 +57,8 @@ class WordBuildingScene(
         val count = (2..3).random()
         blanks = (0 until currentWord.length).shuffled().take(count.coerceAtMost(currentWord.length)).sorted().toIntArray()
         filled = BooleanArray(currentWord.length)
-        rounds++
+        advancing = false
+        layoutKey = -1
         layoutLetters()
     }
 
@@ -83,7 +86,11 @@ class WordBuildingScene(
     override fun update(dtMs: Long): Boolean {
         elapsedMs += dtMs
         rabbit.update(dtMs)
-        if (feedbackMsg != null && elapsedMs - feedbackStartMs > 1200L) nextRound()
+        // Only a COMPLETED word advances. Partial fills ('GOOD!') and
+        // wrong picks keep the current word and its progress.
+        if (feedbackMsg != null && elapsedMs - feedbackStartMs > 1200L) {
+            if (advancing) nextRound() else feedbackMsg = null
+        }
         return true
     }
 
@@ -105,7 +112,8 @@ class WordBuildingScene(
         }
         rabbit.draw(canvas, lastWidth * 0.82f, lastHeight * 0.42f, lastHeight * 0.18f)
 
-        layoutLetters()
+        val key = lastWidth * 100000 + lastHeight
+        if (key != layoutKey) { layoutKey = key; layoutLetters() }
         for (b in letters) {
             canvas.drawRoundRect(b.rect.left.toFloat(), b.rect.top.toFloat(), b.rect.right.toFloat(), b.rect.bottom.toFloat(), 12f, 12f, buttonPaint)
             canvas.drawText(b.letter.toString(), b.rect.centerX().toFloat() - buttonText.measureText(b.letter.toString()) / 2f,
@@ -122,7 +130,7 @@ class WordBuildingScene(
     }
 
     override fun onTouch(event: MotionEvent): Boolean {
-        if (event.action != MotionEvent.ACTION_DOWN) return false
+        if (advancing || event.action != MotionEvent.ACTION_DOWN) return false
         val x = event.x.toInt(); val y = event.y.toInt()
         val hit = letters.firstOrNull { it.rect.contains(x, y) } ?: return false
         val blanksLeft = blanks.filterIndexed { i, v -> !filled[v] }
@@ -130,7 +138,7 @@ class WordBuildingScene(
             for (idx in blanks) if (currentWord[idx] == hit.letter) filled[idx] = true
             letters.remove(hit)
             if (blanks.all { filled[it] }) {
-                feedbackMsg = "GREAT JOB! 🎉"; feedbackColor = Color.GREEN; score++
+                feedbackMsg = "GREAT JOB! 🎉"; feedbackColor = Color.GREEN; score++; rounds++; advancing = true
                 rabbit.mood = RabbitCharacter.Mood.CELEBRATE
             } else {
                 feedbackMsg = "GOOD!"; feedbackColor = Color.GREEN

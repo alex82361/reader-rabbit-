@@ -28,6 +28,7 @@ class RabbitCharacter {
     private val dark = Paint().apply { color = Color.rgb(0x30, 0x30, 0x30); isAntiAlias = true }
     private val white = Paint().apply { color = Color.WHITE; isAntiAlias = true }
     private val nose = Paint().apply { color = Color.rgb(0xF2, 0x6B, 0x8B); isAntiAlias = true }
+    private val whiskerPaint = Paint().apply { color = Color.rgb(0xB0, 0xB0, 0xB0); strokeWidth = 2f; isAntiAlias = true }
 
     fun update(dtMs: Long) {
         elapsedMs += dtMs
@@ -35,7 +36,9 @@ class RabbitCharacter {
 
     /** Vertical offset (px) the whole body sits above its anchor, from the pose cycle. */
     private fun lift(): Float = when (mood) {
-        Mood.IDLE -> sin(elapsedMs / 450.0).toFloat() * 6f
+        // Bob upward only (0..6 px): a raw sine went negative and sank
+        // the rabbit below its feet half the cycle.
+        Mood.IDLE -> (sin(elapsedMs / 450.0).toFloat() * 0.5f + 0.5f) * 6f
         Mood.HOP -> {
             val t = (elapsedMs % 600.0) / 600.0 // 0..1 hop cycle
             if (t < 0.35) sin(t / 0.35 * PI).toFloat() * 46f else 0f
@@ -112,10 +115,9 @@ class RabbitCharacter {
         }
         canvas.drawPath(mouth, dark)
         // whiskers
-        val whisker = Paint().apply { color = Color.rgb(0xB0, 0xB0, 0xB0); strokeWidth = 2f; isAntiAlias = true }
         for (side in listOf(-1f, 1f)) {
-            canvas.drawLine(cx + side * headR * 0.3f, headY + headR * 0.25f, cx + side * headR * 0.75f, headY + headR * 0.20f, whisker)
-            canvas.drawLine(cx + side * headR * 0.3f, headY + headR * 0.35f, cx + side * headR * 0.75f, headY + headR * 0.38f, whisker)
+            canvas.drawLine(cx + side * headR * 0.3f, headY + headR * 0.25f, cx + side * headR * 0.75f, headY + headR * 0.20f, whiskerPaint)
+            canvas.drawLine(cx + side * headR * 0.3f, headY + headR * 0.35f, cx + side * headR * 0.75f, headY + headR * 0.38f, whiskerPaint)
         }
 
         // --- red overalls + shirt collar ---

@@ -1,0 +1,116 @@
+package com.readerrabbit.assets
+
+import android.content.Context
+import android.content.res.AssetFileDescriptor
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.media.MediaPlayer
+import android.media.SoundPool
+import android.util.Log
+import java.io.File
+
+/**
+ * All audio for the game. Effects use [SoundPool] (low latency, works from
+ * the asset stream); background music uses a looping [MediaPlayer] fed from
+ * a file extracted from assets (MediaPlayer cannot reliably open
+ * `assets://` URIs, and the original 8-bit WAVs were converted to 16-bit
+ * PCM so MediaPlayer/SoundPool decode them).
+ *
+ * Every entry point is safe to call before load / after release and when
+ * the named asset is missing — a missing sound must never crash the game.
+ */
+class SoundManager(context: Context, private val assetManager: android.content.res.AssetManager) {
+
+    private val appContext = context.applicationContext
+    private val loader = AssetLoader(assetManager)
+    private val cacheDir = File(appContext.cacheDir, "readerrabbit-audio")
+
+    private var soundPool: SoundPool? = null
+    private val soundIds = HashMap<String, Int>()
+    private var musicPlayer: MediaPlayer? = null
+    private var currentMusic: String? = null
+    private var released = false
+
+    init {
+        val attrs = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_GAME)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        soundPool = SoundPool.Builder()
+            .setMaxStreams(8)
+            .setAudioAttributes(attrs)
+            .build()
+    }
+
+    /** Plays a short effect (WAV). Loads lazily and caches the SoundPool id. */
+    @Synchronized
+    fun playEffect(path: String) {
+        if (released) return
+        val pool = soundPool ?: return
+        try {
+            val id = soundIds.getOrPut(path) {
+                val afd: AssetFileDescriptor = try {
+                    assetManager.openFd(path)
+                } catch (e: Exception) {
+                    Log.w(TAG, "effect asset missing: $path"); return@getOrPut 0
+                }
+                pool.load(afd, 1).also { if (it == 0) Log.w(TAG, "SoundPool rejected $path") }
+            }
+            if (id != 0) pool.play(id, 1f, 1f, 1, 0, 1f)
+        } catch (e: Exception) {
+            Log.w(TAG, "playEffect($path) failed", e)
+        }
+    }
+
+    /** Starts (or keeps) looping music. Restarting the same track is a no-op. */
+    @Synchronized
+    fun playMusic(path: String) {
+        if (released) return
+        if (currentMusic == path && musicPlayer?.isPlaying == true) return
+        stopMusicInternal()
+        val file = loader.extractToFile(path, cacheDir) ?: run {
+            Log.w(TAG, "music asset missing, continuing silent: $path"); return
+        }
+        try {
+            val mp = MediaPlayer().apply {
+                setDataSource(file.absolutePath)
+                isLooping = true
+                setVolume(0.7f, 0.7f)
+                setOnCompletionListener { /* looping: never fires */ }
+                setOnErrorListener { _, _, _ -> Log.w(TAG, "music playback error: $path"); true }
+            }
+            musicPlayer = mp
+            currentMusic = path
+            mp.start()
+        } catch (e: Exception) {
+            Log.w(TAG, "playMusic($path) failed", e)
+            musicPlayer = null
+            currentMusic = null
+        }
+    }
+
+    @Synchronized
+    fun stopMusic() {
+        stopMusicInternal()
+    }
+
+    private fun stopMusicInternal() {
+        try { musicPlayer?.stop() } catch (ignored: Exception) {}
+        try { musicPlayer?.release() } catch (ignored: Exception) {}
+        musicPlayer = null
+        currentMusic = null
+    }
+
+    @Synchronized
+    fun releaseAll() {
+        released = true
+        stopMusicInternal()
+        soundPool?.release()
+        soundPool = null
+        soundIds.clear()
+    }
+
+    companion object {
+        private const val TAG = "SoundManager"
+    }
+}

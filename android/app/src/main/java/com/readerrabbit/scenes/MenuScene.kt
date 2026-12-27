@@ -21,7 +21,7 @@ class MenuScene(
     private val background = BackgroundHelper(art, "images/auto256.png")
     private val rabbit = RabbitCharacter()
 
-    private val labels = listOf("Letter Game", "Word Building", "Math")
+    private val labels = listOf("Letter Game", "Word Building", "Math", "🎬 Intro Video", "🎉 Finale Video")
     private var buttons: List<Pair<String, Rect>> = emptyList()
 
     private var elapsedMs = 0L
@@ -43,7 +43,9 @@ class MenuScene(
 
     override fun onShow() {
         rabbit.mood = RabbitCharacter.Mood.HOP
-        soundManager.playMusic("audio/wscommon.wav")
+        // Real music loop from the CD (INST_32/AUTOLOOP.WAV), not a
+        // short voice clip looping forever.
+        soundManager.playMusic("audio/autoloop.wav")
     }
 
     override fun onHide() {
@@ -107,7 +109,6 @@ class MenuScene(
 
     override fun onTouch(event: MotionEvent): Boolean {
         if (event.action != MotionEvent.ACTION_DOWN) return false
-        buttonTouchedAt(event.x, event.y)
-        return true
+        return buttonTouchedAt(event.x, event.y) != null
     }
 }
