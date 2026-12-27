@@ -3,6 +3,19 @@
 ## Unreleased — Full-media restoration & crash fixes
 
 ### Added
+- **Workspace Hub + 6 new scenes** (reverse-engineered from the CD's MPS
+  scripts, see `REVERSE_ENGINEERING.md`):
+  - `HubScene` — grade hub (101-119 / 201-219 / 301-319 / 501-519).
+  - `PuzzleScene` — data-driven from `DATA107A` ("16 kg" bridge),
+    `DATA109` (Julius Banana, 10+16=26), `DATA203` (graphic puzzle).
+  - `SorterScene` — faithful `SORTER.MPS` mechanics: valArray
+    `[1,0,1,1,0,0,1,0,1,0]`, shelf capacity 5, perfect reward.
+  - `MazeScene` — `LABRNTH1/2` labyrinth navigation.
+  - `ReaderScene` — `READER1/2` flashcards with speech clips.
+  - `KeyboardScene` — `KY1-3` type-the-letter.
+- **DF extractor** (`tools/df_extract.py`): full chunk-tree walker for
+  `EDATA_CD.DF` / `EDATA_HD.DF`; decodes all KWAV resources (delta-encoded
+  8-bit, 22050 Hz) to WAV — 2,751 from the CD archive.
 - **All 37 movies from the original CD** converted from Smacker `.SMK` to
   H.264/AAC MP4 in `android/app/src/main/assets/video/` (verified decodable
   with `ffprobe`: duration + streams for every file):

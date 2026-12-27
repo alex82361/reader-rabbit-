@@ -18,6 +18,13 @@ import com.readerrabbit.scenes.LetterGameScene
 import com.readerrabbit.scenes.WordBuildingScene
 import com.readerrabbit.scenes.MathScene
 import com.readerrabbit.scenes.VideoLibraryScene
+import com.readerrabbit.scenes.HubScene
+import com.readerrabbit.scenes.PuzzleScene
+import com.readerrabbit.scenes.SorterScene
+import com.readerrabbit.scenes.MazeScene
+import com.readerrabbit.scenes.ReaderScene
+import com.readerrabbit.scenes.KeyboardScene
+import com.readerrabbit.scenes.WorkspaceData
 
 const val TAG_CANVAS = "GameCanvasView"
 
@@ -31,6 +38,25 @@ class GameCanvasView(context: Context, private val assetLoader: AssetLoader, pri
     private val mathScene = MathScene(assetLoader, soundManager, art)
     private val videoLibraryScene = VideoLibraryScene(soundManager) { path ->
         VideoPlayerActivity.start(context, path)
+    }
+    private val hubScene = HubScene(soundManager, art) { id -> openWorkspace(id) }
+    private val puzzleScene = PuzzleScene(soundManager, art)
+    private val sorterScene = SorterScene(soundManager, art)
+    private val mazeScene = MazeScene(soundManager, art) { id -> openWorkspace(id) }
+    private val readerScene = ReaderScene(soundManager, art)
+    private val keyboardScene = KeyboardScene(soundManager, art)
+
+    /** Route a workspace number to its faithful scene (see WorkspaceData). */
+    private fun openWorkspace(id: Int) {
+        when (id) {
+            107 -> { puzzleScene.load(WorkspaceData.BRIDGE_107A); sceneManager.show(puzzleScene, "PuzzleScene") }
+            109 -> { puzzleScene.load(WorkspaceData.JULIUS_109); sceneManager.show(puzzleScene, "PuzzleScene") }
+            203 -> { puzzleScene.load(WorkspaceData.GRAPHIC_203); sceneManager.show(puzzleScene, "PuzzleScene") }
+            110, 210, 310, 510 -> sceneManager.show(sorterScene, "SorterScene")
+            108, 208, 308, 508 -> sceneManager.show(mazeScene, "MazeScene")
+            in 301..319 -> sceneManager.show(keyboardScene, "KeyboardScene")
+            else -> sceneManager.show(readerScene, "ReaderScene")
+        }
     }
 
     @Volatile private var running = false
@@ -75,6 +101,7 @@ class GameCanvasView(context: Context, private val assetLoader: AssetLoader, pri
                 "🎬 Intro Video" -> VideoPlayerActivity.start(context, "video/intro.mp4")
                 "🎉 Finale Video" -> VideoPlayerActivity.start(context, "video/finale.mp4")
                 "🎥 Video Library" -> sceneManager.show(videoLibraryScene, "VideoLibraryScene")
+                "🗺️ Workspace Hub" -> sceneManager.show(hubScene, "HubScene")
             }
             // buttonTouchedAt() already plays the click sound.
             return
