@@ -9,11 +9,13 @@ import com.readerrabbit.anim.ArtLoader
 import com.readerrabbit.anim.BackgroundHelper
 import com.readerrabbit.anim.RabbitCharacter
 import com.readerrabbit.assets.SoundManager
+import com.readerrabbit.assets.SpeechManager
 import kotlin.random.Random
 
 /** KY1-KY3 keyboard scene: type the letter shown, using an on-screen keyboard. */
 class KeyboardScene(
     private val soundManager: SoundManager,
+    private val speechManager: SpeechManager,
     private val art: ArtLoader
 ) : Scene() {
 
@@ -26,6 +28,7 @@ class KeyboardScene(
     private var feedback: String? = null
     private var elapsedMs = 0L
     private var feedbackStartMs = 0L
+    private var advancing = false
     private var lastW = 720
     private var lastH = 1280
     private var keys = mutableListOf<Pair<Char, Rect>>()
@@ -37,18 +40,27 @@ class KeyboardScene(
     private val keyText = Paint().apply { textSize = 40f; color = Color.WHITE; isAntiAlias = true }
     private val feedbackPaint = Paint().apply { textSize = 40f; isAntiAlias = true; setShadowLayer(4f, 1f, 1f, Color.argb(160, 0, 0, 0)) }
 
-    override fun onShow() { nextRound() }
+    override fun onShow() {
+        soundManager.playMusic("audio/autoloop.wav")
+        nextRound()
+    }
+
+    override fun onHide() { soundManager.stopMusic(); speechManager.stop() }
 
     private fun nextRound() {
         target = letters[Random.nextInt(letters.size)]
         feedback = null
+        advancing = false
         rabbit.mood = RabbitCharacter.Mood.IDLE
+        speechManager.speak("Type the letter $target.")
     }
 
     override fun update(dtMs: Long): Boolean {
         elapsedMs += dtMs
         rabbit.update(dtMs)
-        if (feedback != null && elapsedMs - feedbackStartMs > 1200L) feedback = null
+        if (feedback != null && elapsedMs - feedbackStartMs > 1200L) {
+            if (advancing) nextRound() else feedback = null
+        }
         return true
     }
 
@@ -91,7 +103,7 @@ class KeyboardScene(
                 rabbit.mood = RabbitCharacter.Mood.CELEBRATE
                 soundManager.playEffect("audio/tone_correct.wav")
                 feedbackStartMs = elapsedMs
-                nextRound()
+                advancing = true
             } else {
                 feedback = "TRY AGAIN"; rabbit.mood = RabbitCharacter.Mood.SAD
                 soundManager.playEffect("audio/tone_wrong.wav")

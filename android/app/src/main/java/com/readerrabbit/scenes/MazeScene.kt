@@ -47,7 +47,12 @@ class MazeScene(
     private val padPaint = Paint().apply { color = Color.rgb(0x3C, 0x8A, 0xFF); isAntiAlias = true }
     private val padText = Paint().apply { textSize = 44f; color = Color.WHITE; isAntiAlias = true }
 
-    override fun onShow() { px = 0; py = 0; rabbit.mood = RabbitCharacter.Mood.IDLE }
+    override fun onShow() {
+        soundManager.playMusic("audio/autoloop.wav")
+        px = 0; py = 0; rabbit.mood = RabbitCharacter.Mood.IDLE
+    }
+
+    override fun onHide() { soundManager.stopMusic() }
 
     override fun update(dtMs: Long): Boolean { rabbit.update(dtMs); return true }
 

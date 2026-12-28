@@ -10,12 +10,14 @@ import com.readerrabbit.anim.BackgroundHelper
 import com.readerrabbit.anim.RabbitCharacter
 import com.readerrabbit.assets.AssetLoader
 import com.readerrabbit.assets.SoundManager
+import com.readerrabbit.assets.SpeechManager
 import kotlin.math.sin
 import kotlin.random.Random
 
 class WordBuildingScene(
     private val assetLoader: AssetLoader,
     private val soundManager: SoundManager,
+    private val speechManager: SpeechManager,
     private val art: ArtLoader
 ) : Scene() {
 
@@ -48,7 +50,12 @@ class WordBuildingScene(
     private val feedbackPaint = Paint().apply { textSize = 40f; isAntiAlias = true; setShadowLayer(4f, 1f, 1f, Color.argb(160, 0, 0, 0)) }
     private val infoPaint = Paint().apply { textSize = 30f; color = Color.WHITE; isAntiAlias = true; setShadowLayer(3f, 1f, 1f, Color.argb(160, 0, 0, 0)) }
 
-    override fun onShow() { nextRound() }
+    override fun onShow() {
+        soundManager.playMusic("audio/autoloop.wav")
+        nextRound()
+    }
+
+    override fun onHide() { soundManager.stopMusic(); speechManager.stop() }
 
     private fun nextRound() {
         feedbackMsg = null
@@ -60,6 +67,7 @@ class WordBuildingScene(
         advancing = false
         layoutKey = -1
         layoutLetters()
+        speechManager.speak("Build the word $currentWord.")
     }
 
     private fun layoutLetters() {

@@ -38,7 +38,12 @@ class HubScene(
     private val btnText = Paint().apply { textSize = 36f; color = Color.WHITE; isAntiAlias = true }
     private val infoPaint = Paint().apply { textSize = 28f; color = Color.WHITE; isAntiAlias = true; setShadowLayer(3f, 1f, 1f, Color.argb(160, 0, 0, 0)) }
 
-    override fun onShow() { rabbit.mood = RabbitCharacter.Mood.HOP }
+    override fun onShow() {
+        soundManager.playMusic("audio/autoloop.wav")
+        rabbit.mood = RabbitCharacter.Mood.HOP
+    }
+
+    override fun onHide() { soundManager.stopMusic() }
 
     override fun update(dtMs: Long): Boolean {
         elapsedMs += dtMs

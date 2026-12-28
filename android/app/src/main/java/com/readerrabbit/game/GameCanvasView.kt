@@ -11,6 +11,7 @@ import android.view.SurfaceHolder
 import com.readerrabbit.anim.ArtLoader
 import com.readerrabbit.assets.AssetLoader
 import com.readerrabbit.assets.SoundManager
+import com.readerrabbit.assets.SpeechManager
 import com.readerrabbit.scenes.Scene
 import com.readerrabbit.scenes.SceneManager
 import com.readerrabbit.scenes.MenuScene
@@ -32,10 +33,11 @@ class GameCanvasView(context: Context, private val assetLoader: AssetLoader, pri
 
     private val sceneManager = SceneManager()
     private val art = ArtLoader(context.assets)
+    private val speechManager = SpeechManager(context)
     private val menuScene = MenuScene(assetLoader, soundManager, art)
-    private val letterScene = LetterGameScene(assetLoader, soundManager, art)
-    private val wordScene = WordBuildingScene(assetLoader, soundManager, art)
-    private val mathScene = MathScene(assetLoader, soundManager, art)
+    private val letterScene = LetterGameScene(assetLoader, soundManager, speechManager, art)
+    private val wordScene = WordBuildingScene(assetLoader, soundManager, speechManager, art)
+    private val mathScene = MathScene(assetLoader, soundManager, speechManager, art)
     private val videoLibraryScene = VideoLibraryScene(soundManager) { path ->
         VideoPlayerActivity.start(context, path)
     }
@@ -43,8 +45,8 @@ class GameCanvasView(context: Context, private val assetLoader: AssetLoader, pri
     private val puzzleScene = PuzzleScene(soundManager, art)
     private val sorterScene = SorterScene(soundManager, art)
     private val mazeScene = MazeScene(soundManager, art) { id -> openWorkspace(id) }
-    private val readerScene = ReaderScene(soundManager, art)
-    private val keyboardScene = KeyboardScene(soundManager, art)
+    private val readerScene = ReaderScene(soundManager, speechManager, art)
+    private val keyboardScene = KeyboardScene(soundManager, speechManager, art)
 
     /** Route a workspace number to its faithful scene (see WorkspaceData). */
     private fun openWorkspace(id: Int) {

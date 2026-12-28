@@ -42,9 +42,12 @@ class SorterScene(
     private val btnText = Paint().apply { textSize = 40f; color = Color.WHITE; isAntiAlias = true }
 
     override fun onShow() {
+        soundManager.playMusic("audio/autoloop.wav")
         index = 0; score = 0; shelf.clear(); finished = false; feedback = null
         rabbit.mood = RabbitCharacter.Mood.IDLE
     }
+
+    override fun onHide() { soundManager.stopMusic() }
 
     override fun update(dtMs: Long): Boolean { elapsedMs += dtMs; rabbit.update(dtMs); return true }
 

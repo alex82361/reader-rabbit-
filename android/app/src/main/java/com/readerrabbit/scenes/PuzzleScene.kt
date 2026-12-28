@@ -28,6 +28,11 @@ class PuzzleScene(
     private var solved = false
     private var lastW = 720
     private var lastH = 1280
+    // Original voice-acted narration for this workspace (transcribed from the
+    // CD GRP packs): intro on show, success/wrong on answer.
+    private var introClip: String? = null
+    private var successClip: String? = null
+    private var wrongClip: String? = null
 
     private val titlePaint = Paint().apply { textSize = 48f; color = Color.WHITE; isAntiAlias = true; setShadowLayer(4f, 1f, 1f, Color.argb(160, 0, 0, 0)) }
     private val promptPaint = Paint().apply { textSize = 36f; color = Color.WHITE; isAntiAlias = true; setShadowLayer(3f, 1f, 1f, Color.argb(160, 0, 0, 0)) }
@@ -39,9 +44,33 @@ class PuzzleScene(
 
     fun load(p: WorkspaceData.Puzzle) {
         puzzle = p; feedback = null; solved = false; buttons.clear()
+        when (p.id) {
+            "107A" -> { // "Pears of stones..." / "The tree limb is level. We can cross."
+                introClip = "audio/speech/ws107a_009.wav"
+                successClip = "audio/speech/ws107a_013.wav"
+                wrongClip = "audio/speech/ws107a_015.wav"
+            }
+            "109" -> { // "Could you put the right number plate back up for me?" / "Wow, are you smart?"
+                introClip = "audio/speech/ws109_012.wav"
+                successClip = "audio/speech/ws109_017.wav"
+                wrongClip = "audio/speech/ws109_015.wav"
+            }
+            "203" -> { // "Oh hello there, dearies!" / "Here's a beetle bag for you, trouble."
+                introClip = "audio/speech/ws203_017.wav"
+                successClip = "audio/speech/ws203_032.wav"
+                wrongClip = "audio/speech/ws203_029.wav"
+            }
+            else -> { introClip = null; successClip = null; wrongClip = null }
+        }
     }
 
-    override fun onShow() { rabbit.mood = RabbitCharacter.Mood.IDLE }
+    override fun onShow() {
+        soundManager.playMusic("audio/autoloop.wav")
+        rabbit.mood = RabbitCharacter.Mood.IDLE
+        introClip?.let { soundManager.playEffect(it) }
+    }
+
+    override fun onHide() { soundManager.stopMusic() }
 
     override fun update(dtMs: Long): Boolean {
         elapsedMs += dtMs
@@ -89,11 +118,13 @@ class PuzzleScene(
                 if (i == puzzle.correctIndex) {
                     solved = true; feedback = puzzle.rewardText; feedbackGood = true
                     rabbit.mood = RabbitCharacter.Mood.CELEBRATE
-                    soundManager.playEffect("audio/tone_correct.wav")
+                    successClip?.let { soundManager.playEffect(it) }
+                        ?: soundManager.playEffect("audio/tone_correct.wav")
                 } else {
                     feedback = "Try again!"; feedbackGood = false
                     rabbit.mood = RabbitCharacter.Mood.SAD
-                    soundManager.playEffect("audio/tone_wrong.wav")
+                    wrongClip?.let { soundManager.playEffect(it) }
+                        ?: soundManager.playEffect("audio/tone_wrong.wav")
                 }
                 feedbackStartMs = elapsedMs
                 return true
