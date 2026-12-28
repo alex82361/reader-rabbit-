@@ -52,14 +52,16 @@ class KeyboardScene(
         feedback = null
         advancing = false
         rabbit.mood = RabbitCharacter.Mood.IDLE
-        speechManager.speak("Type the letter $target.")
+        speechManager.speak("Find the letter $target.")
     }
 
     override fun update(dtMs: Long): Boolean {
         elapsedMs += dtMs
         rabbit.update(dtMs)
-        if (feedback != null && elapsedMs - feedbackStartMs > 1200L) {
-            if (advancing) nextRound() else feedback = null
+        // Correct answers wait for a tap (see onTouch); only wrong-answer
+        // feedback fades out on its own.
+        if (feedback != null && !advancing && elapsedMs - feedbackStartMs > 1200L) {
+            feedback = null
         }
         return true
     }
@@ -92,16 +94,31 @@ class KeyboardScene(
             feedbackPaint.color = if (it.contains("GREAT")) Color.GREEN else Color.rgb(0xFF, 0x6B, 0x6B)
             canvas.drawText(it, (w - feedbackPaint.measureText(it)) / 2f, lastH * 0.92f, feedbackPaint)
         }
+        if (advancing) {
+            // Child must tap to advance — no auto-advance.
+            val hint = "👆 Tap to continue!"
+            infoPaint.textSize = 40f
+            canvas.drawText(hint, (w - infoPaint.measureText(hint)) / 2f, lastH * 0.92f, infoPaint)
+        }
     }
 
     override fun onTouch(event: MotionEvent): Boolean {
         if (event.action != MotionEvent.ACTION_DOWN) return false
+        if (advancing) {
+            // Any tap advances to the next round.
+            advancing = false
+            nextRound()
+            return true
+        }
         val x = event.x.toInt(); val y = event.y.toInt()
+        var hitKey = false
         for ((ch, r) in keys) if (r.contains(x, y)) {
+            hitKey = true
             if (ch == target) {
                 feedback = "GREAT JOB! 🎉"; score++; rounds++
                 rabbit.mood = RabbitCharacter.Mood.CELEBRATE
                 soundManager.playEffect("audio/tone_correct.wav")
+                speechManager.speak("Great")
                 feedbackStartMs = elapsedMs
                 advancing = true
             } else {
@@ -109,6 +126,11 @@ class KeyboardScene(
                 soundManager.playEffect("audio/tone_wrong.wav")
                 feedbackStartMs = elapsedMs
             }
+            return true
+        }
+        if (!hitKey) {
+            // Tap anywhere else replays the spoken prompt.
+            speechManager.speak("Find the letter $target.")
             return true
         }
         return false

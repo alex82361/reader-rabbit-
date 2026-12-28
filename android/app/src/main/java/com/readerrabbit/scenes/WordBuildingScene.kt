@@ -67,7 +67,10 @@ class WordBuildingScene(
         advancing = false
         layoutKey = -1
         layoutLetters()
-        speechManager.speak("Build the word $currentWord.")
+        // Speak the word itself (real clip for most words; TTS only if the
+        // word has no clip). "Build the word X." has no matching clip and
+        // "word" has no clip, so it always fell back to synthetic TTS.
+        speechManager.speak(currentWord)
     }
 
     private fun layoutLetters() {
@@ -94,10 +97,11 @@ class WordBuildingScene(
     override fun update(dtMs: Long): Boolean {
         elapsedMs += dtMs
         rabbit.update(dtMs)
-        // Only a COMPLETED word advances. Partial fills ('GOOD!') and
-        // wrong picks keep the current word and its progress.
-        if (feedbackMsg != null && elapsedMs - feedbackStartMs > 1200L) {
-            if (advancing) nextRound() else feedbackMsg = null
+        // Only a COMPLETED word advances, and only after the child taps
+        // (see onTouch) — no auto-advance timer. Partial fills ('GOOD!')
+        // and wrong picks keep the current word and their message fades.
+        if (feedbackMsg != null && !advancing && elapsedMs - feedbackStartMs > 1200L) {
+            feedbackMsg = null
         }
         return true
     }
@@ -135,12 +139,29 @@ class WordBuildingScene(
             val tw = feedbackPaint.measureText(feedbackMsg!!)
             canvas.drawText(feedbackMsg!!, (lastWidth - tw) / 2f, lastHeight * 0.5f, feedbackPaint)
         }
+        if (advancing) {
+            // Child must tap to advance — no auto-advance.
+            val hint = "👆 Tap to continue!"
+            infoPaint.textSize = 40f
+            canvas.drawText(hint, (lastWidth - infoPaint.measureText(hint)) / 2f, lastHeight * 0.92f, infoPaint)
+        }
     }
 
     override fun onTouch(event: MotionEvent): Boolean {
-        if (advancing || event.action != MotionEvent.ACTION_DOWN) return false
+        if (event.action != MotionEvent.ACTION_DOWN) return false
+        if (advancing) {
+            // Any tap advances to the next word.
+            advancing = false
+            nextRound()
+            return true
+        }
         val x = event.x.toInt(); val y = event.y.toInt()
-        val hit = letters.firstOrNull { it.rect.contains(x, y) } ?: return false
+        val hit = letters.firstOrNull { it.rect.contains(x, y) }
+        if (hit == null) {
+            // Tap anywhere else replays the spoken word.
+            speechManager.speak(currentWord)
+            return true
+        }
         val blanksLeft = blanks.filterIndexed { i, v -> !filled[v] }
         if (blanksLeft.any { currentWord[it] == hit.letter }) {
             for (idx in blanks) if (currentWord[idx] == hit.letter) filled[idx] = true
@@ -148,6 +169,7 @@ class WordBuildingScene(
             if (blanks.all { filled[it] }) {
                 feedbackMsg = "GREAT JOB! 🎉"; feedbackColor = Color.GREEN; score++; rounds++; advancing = true
                 rabbit.mood = RabbitCharacter.Mood.CELEBRATE
+                speechManager.speak("Great")
             } else {
                 feedbackMsg = "GOOD!"; feedbackColor = Color.GREEN
             }

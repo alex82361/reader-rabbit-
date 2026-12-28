@@ -18,6 +18,10 @@ class PuzzleScene(
 
     private val background = BackgroundHelper(art, "images/auto256.png")
     private val rabbit = RabbitCharacter()
+    // Optional movie callback: on solving 107A, play its original movie
+    // (video/mv107a.mp4) like the CD did.
+    private var onMovie: ((String) -> Unit)? = null
+    fun setOnMovie(cb: ((String) -> Unit)?) { onMovie = cb }
 
     private var puzzle: WorkspaceData.Puzzle = WorkspaceData.BRIDGE_107A
     private var buttons = mutableListOf<Pair<String, Rect>>()
@@ -120,6 +124,7 @@ class PuzzleScene(
                     rabbit.mood = RabbitCharacter.Mood.CELEBRATE
                     successClip?.let { soundManager.playEffect(it) }
                         ?: soundManager.playEffect("audio/tone_correct.wav")
+                    if (puzzle.id == "107A") onMovie?.invoke("video/mv107a.mp4")
                 } else {
                     feedback = "Try again!"; feedbackGood = false
                     rabbit.mood = RabbitCharacter.Mood.SAD

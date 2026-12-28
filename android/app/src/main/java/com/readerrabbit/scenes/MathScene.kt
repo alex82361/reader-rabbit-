@@ -18,7 +18,8 @@ class MathScene(
     private val assetLoader: AssetLoader,
     private val soundManager: SoundManager,
     private val speechManager: SpeechManager,
-    private val art: ArtLoader
+    private val art: ArtLoader,
+    private val onMovie: ((String) -> Unit)? = null
 ) : Scene() {
 
     private data class Answer(val value: Int, val rect: Rect)
@@ -38,7 +39,10 @@ class MathScene(
     private var score = 0
     private var rounds = 0
     private var layoutKey = -1
+    // After a correct answer the scene waits for the child to tap to
+    // advance (original CD behaviour) instead of auto-advancing.
     private var advancing = false
+    private var correctStreak = 0
 
     private val titlePaint = Paint().apply { textSize = 44f; color = Color.WHITE; isAntiAlias = true; setShadowLayer(4f, 1f, 1f, Color.argb(160, 0, 0, 0)) }
     private val promptPaint = Paint().apply { textSize = 64f; color = Color.YELLOW; isAntiAlias = true; setShadowLayer(5f, 2f, 2f, Color.argb(180, 0, 0, 0)) }
@@ -62,7 +66,9 @@ class MathScene(
         advancing = false
         layoutKey = -1
         layoutAnswers()
-        speechManager.speak("What is $a plus $b?")
+        // "is" and "plus" have no voice clips; "What $a and $b?" composes
+        // entirely from real clips (what / number / and / number).
+        speechManager.speak("What $a and $b?")
     }
 
     private fun layoutAnswers() {
@@ -90,8 +96,10 @@ class MathScene(
     override fun update(dtMs: Long): Boolean {
         elapsedMs += dtMs
         rabbit.update(dtMs)
-        if (feedbackMsg != null && elapsedMs - feedbackStartMs > 1200L) {
-            if (advancing) nextRound() else feedbackMsg = null
+        // Correct answers wait for a tap (see onTouch); only wrong-answer
+        // feedback fades out on its own.
+        if (feedbackMsg != null && !advancing && elapsedMs - feedbackStartMs > 1200L) {
+            feedbackMsg = null
         }
         return true
     }
@@ -125,16 +133,38 @@ class MathScene(
             val tw = feedbackPaint.measureText(feedbackMsg!!)
             canvas.drawText(feedbackMsg!!, (lastWidth - tw) / 2f, lastHeight * 0.5f, feedbackPaint)
         }
+        if (advancing) {
+            // Child must tap to advance — no auto-advance.
+            val hint = "👆 Tap to continue!"
+            infoPaint.textSize = 40f
+            canvas.drawText(hint, (lastWidth - infoPaint.measureText(hint)) / 2f, lastHeight * 0.92f, infoPaint)
+        }
     }
 
     override fun onTouch(event: MotionEvent): Boolean {
-        if (advancing || event.action != MotionEvent.ACTION_DOWN) return false
+        if (event.action != MotionEvent.ACTION_DOWN) return false
+        if (advancing) {
+            // Any tap advances to the next round.
+            advancing = false
+            nextRound()
+            return true
+        }
         val x = event.x.toInt(); val y = event.y.toInt()
-        val hit = answers.firstOrNull { it.rect.contains(x, y) } ?: return false
+        val hit = answers.firstOrNull { it.rect.contains(x, y) }
+        if (hit == null) {
+            // Tap anywhere else replays the spoken prompt.
+            speechManager.speak("What $a and $b?")
+            return true
+        }
         if (hit.value == answer) {
             feedbackMsg = "GREAT JOB! 🎉"; feedbackColor = Color.GREEN; score++; rounds++; advancing = true
             rabbit.mood = RabbitCharacter.Mood.CELEBRATE
             soundManager.playEffect("audio/tone_correct.wav")
+            speechManager.speak("Great")
+            correctStreak++
+            if (correctStreak % 5 == 0) {
+                onMovie?.invoke(if (correctStreak / 5 % 2 == 0) "video/tfmat1.mp4" else "video/tfmat2.mp4")
+            }
         } else {
             feedbackMsg = "TRY AGAIN"; feedbackColor = Color.rgb(0xFF, 0x6B, 0x6B)
             rabbit.mood = RabbitCharacter.Mood.SAD

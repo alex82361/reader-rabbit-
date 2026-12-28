@@ -28,6 +28,7 @@ class SpeechManager(context: Context, private val soundManager: SoundManager? = 
     private var player: MediaPlayer? = null
     private val voiceIndex = HashMap<String, String>()   // normalized text -> asset path
     private var voiceIndexLoaded = false
+    @Volatile private var pendingClips: List<String> = emptyList()
 
     init {
         loadVoiceIndex()
@@ -88,10 +89,29 @@ class SpeechManager(context: Context, private val soundManager: SoundManager? = 
             if (playVoiceClip(path)) return
             Log.w(TAG, "voice clip $path failed; falling back to TTS")
         }
+        // Word-by-word composition: many generated prompts ("Find the letter A.",
+        // "What 3 and 4?") have no single matching clip, but most constituent
+        // words do. Play those word clips back-to-back in the real voice
+        // instead of falling through to synthetic TTS. Require at least half
+        // of the words to be covered so partial utterances don't mislead.
+        val words = normalize(text).split(' ').filter { it.isNotEmpty() }
+        if (words.size > 1) {
+            val clips = words.mapNotNull { voiceIndex[it] }
+            if (clips.isNotEmpty() && clips.size * 2 >= words.size && playSequence(clips)) return
+        }
         if (!ready) return
         try { tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "prompt") } catch (e: Exception) {
             Log.w(TAG, "speak failed", e)
         }
+    }
+
+    /** Plays [paths] back-to-back in the real voice (single MediaPlayer, chained). */
+    private fun playSequence(paths: List<String>): Boolean {
+        // Set the queue AFTER starting the first clip: playVoiceClip() stops
+        // any previous player first, which would otherwise wipe the queue.
+        val started = playVoiceClip(paths.first())
+        if (started) pendingClips = paths.drop(1)
+        return started
     }
 
     private fun playVoiceClip(path: String): Boolean {
@@ -107,7 +127,19 @@ class SpeechManager(context: Context, private val soundManager: SoundManager? = 
                 )
                 setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
                 setOnErrorListener { _, _, _ -> Log.w(TAG, "voice playback error: $path"); true }
-                setOnCompletionListener { stopPlayer() }
+                setOnCompletionListener {
+                    val queue = pendingClips
+                    val next = queue.firstOrNull()
+                    if (next != null) {
+                        // Start next clip first (it stops/releases the current
+                        // player), then re-store the remainder of the queue.
+                        playVoiceClip(next)
+                        pendingClips = queue.drop(1)
+                    } else {
+                        pendingClips = emptyList()
+                        stopPlayer()
+                    }
+                }
                 prepare()
             }
             try { afd.close() } catch (ignored: Exception) {}
@@ -121,6 +153,7 @@ class SpeechManager(context: Context, private val soundManager: SoundManager? = 
     }
 
     private fun stopPlayer() {
+        pendingClips = emptyList()
         try { player?.stop() } catch (ignored: Exception) {}
         try { player?.release() } catch (ignored: Exception) {}
         player = null

@@ -18,7 +18,8 @@ class LetterGameScene(
     private val assetLoader: AssetLoader,
     private val soundManager: SoundManager,
     private val speechManager: SpeechManager,
-    private val art: ArtLoader
+    private val art: ArtLoader,
+    private val onMovie: ((String) -> Unit)? = null
 ) : Scene() {
 
     private data class LetterButton(val letter: Char, val rect: Rect)
@@ -45,8 +46,10 @@ class LetterGameScene(
     // frame and touches hit the previous frame's rects.
     private var layoutKey = -1
     // True once the correct answer is tapped: input is locked until the
-    // next round starts, so a fast second tap cannot score twice.
+    // next round starts, so a fast second tap cannot score twice. The child
+    // must tap to advance (original CD behaviour) — no auto-advance timer.
     private var advancing = false
+    private var correctStreak = 0
 
     private val titlePaint = Paint().apply { textSize = 44f; color = Color.WHITE; isAntiAlias = true; setShadowLayer(4f, 1f, 1f, Color.argb(160, 0, 0, 0)) }
     private val promptPaint = Paint().apply { textSize = 48f; color = Color.WHITE; isAntiAlias = true; setShadowLayer(4f, 1f, 1f, Color.argb(160, 0, 0, 0)) }
@@ -96,11 +99,11 @@ class LetterGameScene(
     override fun update(dtMs: Long): Boolean {
         elapsedMs += dtMs
         rabbit.update(dtMs)
-        // Only a CORRECT answer advances. Wrong answers stay on the same
-        // round (kid can retry) and their message fades out.
-        if (feedbackMsg != null && elapsedMs - feedbackStartMs > 1200L) {
-            if (advancing) nextRound()
-            else feedbackMsg = null
+        // Only a CORRECT answer advances, and only after the child taps
+        // (see onTouch). Wrong answers stay on the same round (kid can
+        // retry) and their message fades out.
+        if (feedbackMsg != null && !advancing && elapsedMs - feedbackStartMs > 1200L) {
+            feedbackMsg = null
         }
         return true
     }
@@ -139,10 +142,22 @@ class LetterGameScene(
             val tw = feedbackPaint.measureText(feedbackMsg!!)
             canvas.drawText(feedbackMsg!!, (lastWidth - tw) / 2f, lastHeight * 0.48f, feedbackPaint)
         }
+        if (advancing) {
+            // Child must tap to advance — no auto-advance.
+            val hint = "👆 Tap to continue!"
+            infoPaint.textSize = 40f
+            canvas.drawText(hint, (lastWidth - infoPaint.measureText(hint)) / 2f, lastHeight * 0.92f, infoPaint)
+        }
     }
 
     override fun onTouch(event: MotionEvent): Boolean {
-        if (advancing || event.action != MotionEvent.ACTION_DOWN) return false
+        if (event.action != MotionEvent.ACTION_DOWN) return false
+        if (advancing) {
+            // Any tap advances to the next round.
+            advancing = false
+            nextRound()
+            return true
+        }
         val x = event.x.toInt(); val y = event.y.toInt()
         for (b in buttons) {
             if (b.rect.contains(x, y)) {
@@ -150,6 +165,9 @@ class LetterGameScene(
                     feedbackMsg = "GREAT JOB! 🎉"; feedbackColor = Color.GREEN; score++; rounds++; advancing = true
                     rabbit.mood = RabbitCharacter.Mood.CELEBRATE
                     soundManager.playEffect("audio/tone_correct.wav")
+                    speechManager.speak("Great")
+                    correctStreak++
+                    if (correctStreak % 5 == 0) onMovie?.invoke("video/comet.mp4")
                 } else {
                     feedbackMsg = "TRY AGAIN"; feedbackColor = Color.rgb(0xFF, 0x6B, 0x6B)
                     rabbit.mood = RabbitCharacter.Mood.SAD
@@ -159,6 +177,8 @@ class LetterGameScene(
                 return true
             }
         }
-        return false
+        // Tap anywhere else replays the spoken prompt.
+        speechManager.speak("Find the letter $target.")
+        return true
     }
 }

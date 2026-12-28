@@ -35,14 +35,20 @@ class GameCanvasView(context: Context, private val assetLoader: AssetLoader, pri
     private val art = ArtLoader(context.assets)
     private val speechManager = SpeechManager(context, soundManager)
     private val menuScene = MenuScene(assetLoader, soundManager, art)
-    private val letterScene = LetterGameScene(assetLoader, soundManager, speechManager, art)
+    private val letterScene = LetterGameScene(assetLoader, soundManager, speechManager, art) { path ->
+        VideoPlayerActivity.start(context, path)
+    }
     private val wordScene = WordBuildingScene(assetLoader, soundManager, speechManager, art)
-    private val mathScene = MathScene(assetLoader, soundManager, speechManager, art)
+    private val mathScene = MathScene(assetLoader, soundManager, speechManager, art) { path ->
+        VideoPlayerActivity.start(context, path)
+    }
     private val videoLibraryScene = VideoLibraryScene(soundManager) { path ->
         VideoPlayerActivity.start(context, path)
     }
     private val hubScene = HubScene(soundManager, art) { id -> openWorkspace(id) }
-    private val puzzleScene = PuzzleScene(soundManager, art)
+    private val puzzleScene = PuzzleScene(soundManager, art).also {
+        it.setOnMovie { path -> VideoPlayerActivity.start(context, path) }
+    }
     private val sorterScene = SorterScene(soundManager, art)
     private val mazeScene = MazeScene(soundManager, art) { id -> openWorkspace(id) }
     private val readerScene = ReaderScene(soundManager, speechManager, art)
