@@ -33,7 +33,7 @@ class GameCanvasView(context: Context, private val assetLoader: AssetLoader, pri
 
     private val sceneManager = SceneManager()
     private val art = ArtLoader(context.assets)
-    private val speechManager = SpeechManager(context)
+    private val speechManager = SpeechManager(context, soundManager)
     private val menuScene = MenuScene(assetLoader, soundManager, art)
     private val letterScene = LetterGameScene(assetLoader, soundManager, speechManager, art)
     private val wordScene = WordBuildingScene(assetLoader, soundManager, speechManager, art)
