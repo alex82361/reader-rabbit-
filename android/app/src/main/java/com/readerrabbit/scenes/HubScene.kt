@@ -38,6 +38,9 @@ class HubScene(
     private val btnText = Paint().apply { textSize = 36f; color = Color.WHITE; isAntiAlias = true }
     private val infoPaint = Paint().apply { textSize = 28f; color = Color.WHITE; isAntiAlias = true; setShadowLayer(3f, 1f, 1f, Color.argb(160, 0, 0, 0)) }
 
+    /** Pre-select a grade (used by the Menu's "2nd Grade" entry). */
+    fun selectGrade(g: WorkspaceData.Grade) { grade = g }
+
     override fun onShow() {
         soundManager.playMusic("audio/autoloop.wav")
         rabbit.mood = RabbitCharacter.Mood.HOP

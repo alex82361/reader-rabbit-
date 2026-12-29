@@ -17,7 +17,9 @@ import com.readerrabbit.assets.SpeechManager
 class ReaderScene(
     private val soundManager: SoundManager,
     private val speechManager: SpeechManager,
-    private val art: ArtLoader
+    private val art: ArtLoader,
+    private val words: List<String> = WorkspaceData.READER_WORDS,
+    private val heading: String = "Reader"
 ) : Scene() {
 
     private val background = BackgroundHelper(art, "images/auto256.png")
@@ -38,7 +40,7 @@ class ReaderScene(
     override fun onShow() {
         soundManager.playMusic("audio/autoloop.wav")
         index = 0; rabbit.mood = RabbitCharacter.Mood.IDLE
-        speechManager.speak(WorkspaceData.READER_WORDS[index])
+        speechManager.speak(words[index])
     }
 
     override fun onHide() { soundManager.stopMusic(); speechManager.stop() }
@@ -50,10 +52,10 @@ class ReaderScene(
         background.draw(canvas)
         drawBackButton(canvas, lastW, lastH)
         val w = lastW.toFloat()
-        canvas.drawText("Reader", 24f, 120f, titlePaint)
-        val word = WorkspaceData.READER_WORDS[index]
+        canvas.drawText(heading, 24f, 120f, titlePaint)
+        val word = words[index]
         canvas.drawText(word, (w - wordPaint.measureText(word)) / 2f, lastH * 0.38f, wordPaint)
-        val info = "${index + 1} of ${WorkspaceData.READER_WORDS.size}"
+        val info = "${index + 1} of ${words.size}"
         canvas.drawText(info, (w - infoPaint.measureText(info)) / 2f, lastH * 0.46f, infoPaint)
         rabbit.draw(canvas, w * 0.85f, lastH * 0.28f, lastH * 0.14f)
 
@@ -73,11 +75,11 @@ class ReaderScene(
         if (event.action != MotionEvent.ACTION_DOWN) return false
         val x = event.x.toInt(); val y = event.y.toInt()
         if (speakRect.contains(x, y)) {
-            speechManager.speak(WorkspaceData.READER_WORDS[index])
+            speechManager.speak(words[index])
             return true
         }
-        if (prevRect.contains(x, y)) { index = (index - 1 + WorkspaceData.READER_WORDS.size) % WorkspaceData.READER_WORDS.size; speechManager.speak(WorkspaceData.READER_WORDS[index]); return true }
-        if (nextRect.contains(x, y)) { index = (index + 1) % WorkspaceData.READER_WORDS.size; speechManager.speak(WorkspaceData.READER_WORDS[index]); return true }
+        if (prevRect.contains(x, y)) { index = (index - 1 + words.size) % words.size; speechManager.speak(words[index]); return true }
+        if (nextRect.contains(x, y)) { index = (index + 1) % words.size; speechManager.speak(words[index]); return true }
         return false
     }
 }

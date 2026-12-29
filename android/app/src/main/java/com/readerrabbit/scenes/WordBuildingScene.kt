@@ -18,7 +18,8 @@ class WordBuildingScene(
     private val assetLoader: AssetLoader,
     private val soundManager: SoundManager,
     private val speechManager: SpeechManager,
-    private val art: ArtLoader
+    private val art: ArtLoader,
+    private val words: List<String> = listOf("CAT", "DOG", "SUN", "EGG", "BUS", "COW", "PIG", "HEN", "BOX", "TOP", "RED", "BLUE", "FISH", "CAKE")
 ) : Scene() {
 
     private data class LetterButton(val letter: Char, val rect: Rect)
@@ -26,7 +27,6 @@ class WordBuildingScene(
     private val background = BackgroundHelper(art, "images/auto256.png")
     private val rabbit = RabbitCharacter()
 
-    private val words = listOf("CAT", "DOG", "SUN", "EGG", "BUS", "COW", "PIG", "HEN", "BOX", "TOP", "RED", "BLUE", "FISH", "CAKE")
     private var currentWord = ""
     private var blanks = IntArray(0)
     private var filled = BooleanArray(0)
@@ -120,7 +120,7 @@ class WordBuildingScene(
             val show = (idx !in blanks) || filled[idx]
             val label = if (show) ch.toString() else "_"
             canvas.drawText(label, x, 300f + bounce, slotPaint)
-            x += 90f
+            x += 76f
         }
         rabbit.draw(canvas, lastWidth * 0.82f, lastHeight * 0.42f, lastHeight * 0.18f)
 

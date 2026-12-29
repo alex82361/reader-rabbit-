@@ -21,7 +21,7 @@ class MenuScene(
     private val background = BackgroundHelper(art, "images/auto256.png")
     private val rabbit = RabbitCharacter()
 
-    private val labels = listOf("Letter Game", "Word Building", "Math", "🗺️ Workspace Hub", "🎬 Intro Video", "🎉 Finale Video", "🎥 Video Library")
+    private val labels = listOf("Letter Game", "Word Building", "Math", "🗺️ Workspace Hub", "📗 2nd Grade", "🎬 Intro Video", "🎉 Finale Video", "🎥 Video Library")
     private var buttons: List<Pair<String, Rect>> = emptyList()
 
     private var elapsedMs = 0L
@@ -84,8 +84,9 @@ class MenuScene(
 
         // Buttons (rebuilt each frame from current size; pulse gently)
         val bw = w * 0.62f
-        val bh = 84f
-        val startY = h * 0.56f
+        // Height computed so all labels fit below the rabbit.
+        val bh = minOf(84f, (h * 0.44f / labels.size) - 12f)
+        val startY = h * 0.52f
         val pulse = 1f + sin(elapsedMs / 500.0).toFloat() * 0.02f
         val list = mutableListOf<Pair<String, Rect>>()
         for ((i, label) in labels.withIndex()) {

@@ -19,7 +19,8 @@ class MathScene(
     private val soundManager: SoundManager,
     private val speechManager: SpeechManager,
     private val art: ArtLoader,
-    private val onMovie: ((String) -> Unit)? = null
+    private val onMovie: ((String) -> Unit)? = null,
+    private val grade2: Boolean = false
 ) : Scene() {
 
     private data class Answer(val value: Int, val rect: Rect)
@@ -28,6 +29,7 @@ class MathScene(
     private val rabbit = RabbitCharacter()
 
     private var a = 1; private var b = 1; private var answer = 0
+    private var op = '+'
     private var answers = mutableListOf<Answer>()
     private var lastWidth = 720
     private var lastHeight = 1280
@@ -61,14 +63,25 @@ class MathScene(
     private fun nextRound() {
         feedbackMsg = null
         rabbit.mood = RabbitCharacter.Mood.IDLE
-        a = Random.nextInt(1, 10); b = Random.nextInt(1, 10)
-        answer = a + b
+        if (grade2) {
+            // 2nd grade: addition within 30 and subtraction within 20,
+            // mixed. Subtraction keeps a >= b so answers stay >= 0.
+            if (Random.nextBoolean()) {
+                op = '+'; a = Random.nextInt(5, 21); b = Random.nextInt(1, 11); answer = a + b
+            } else {
+                op = '-'; a = Random.nextInt(5, 21); b = Random.nextInt(1, a + 1); answer = a - b
+            }
+        } else {
+            op = '+'
+            a = Random.nextInt(1, 10); b = Random.nextInt(1, 10)
+            answer = a + b
+        }
         advancing = false
         layoutKey = -1
         layoutAnswers()
         // "is" and "plus" have no voice clips; "What $a and $b?" composes
         // entirely from real clips (what / number / and / number).
-        speechManager.speak("What $a and $b?")
+        speechManager.speak(if (op == '-') "What $a minus $b?" else "What $a and $b?")
     }
 
     private fun layoutAnswers() {
@@ -109,11 +122,11 @@ class MathScene(
         lastHeight = canvas.height.toInt()
         background.draw(canvas)
         drawBackButton(canvas, lastWidth, lastHeight)
-        canvas.drawText("Math Time!", 24f, 120f, titlePaint)
+        canvas.drawText(if (grade2) "Math Time! (2nd Grade)" else "Math Time!", 24f, 120f, titlePaint)
         canvas.drawText("Score: $score / $rounds", (lastWidth - 260).toFloat(), 120f, infoPaint)
 
         val bounce = sin(elapsedMs / 420.0).toFloat() * 8f
-        val prompt = "$a + $b = ?"
+        val prompt = "$a $op $b = ?"
         canvas.drawText(prompt, (lastWidth - promptPaint.measureText(prompt)) / 2f, 320f + bounce, promptPaint)
         rabbit.draw(canvas, lastWidth * 0.82f, lastHeight * 0.42f, lastHeight * 0.18f)
 
@@ -153,7 +166,7 @@ class MathScene(
         val hit = answers.firstOrNull { it.rect.contains(x, y) }
         if (hit == null) {
             // Tap anywhere else replays the spoken prompt.
-            speechManager.speak("What $a and $b?")
+            speechManager.speak(if (op == '-') "What $a minus $b?" else "What $a and $b?")
             return true
         }
         if (hit.value == answer) {

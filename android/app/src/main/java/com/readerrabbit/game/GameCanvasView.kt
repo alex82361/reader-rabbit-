@@ -39,9 +39,9 @@ class GameCanvasView(context: Context, private val assetLoader: AssetLoader, pri
         VideoPlayerActivity.start(context, path)
     }
     private val wordScene = WordBuildingScene(assetLoader, soundManager, speechManager, art)
-    private val mathScene = MathScene(assetLoader, soundManager, speechManager, art) { path ->
+    private val mathScene = MathScene(assetLoader, soundManager, speechManager, art, onMovie = { path ->
         VideoPlayerActivity.start(context, path)
-    }
+    })
     private val videoLibraryScene = VideoLibraryScene(soundManager) { path ->
         VideoPlayerActivity.start(context, path)
     }
@@ -53,6 +53,16 @@ class GameCanvasView(context: Context, private val assetLoader: AssetLoader, pri
     private val mazeScene = MazeScene(soundManager, art) { id -> openWorkspace(id) }
     private val readerScene = ReaderScene(soundManager, speechManager, art)
     private val keyboardScene = KeyboardScene(soundManager, speechManager, art)
+    // 2nd-grade (201-219) instances with grade-2 word sets / ranges.
+    private val reader2Scene = ReaderScene(soundManager, speechManager, art,
+        WorkspaceData.GRADE2_READER_WORDS, "Reader — 2nd Grade")
+    private val word2Scene = WordBuildingScene(assetLoader, soundManager, speechManager, art,
+        WorkspaceData.GRADE2_WORDS)
+    private val math2Scene = MathScene(assetLoader, soundManager, speechManager, art, onMovie = { path ->
+        VideoPlayerActivity.start(context, path)
+    }, grade2 = true)
+    private val sorter2Scene = SorterScene(soundManager, art,
+        WorkspaceData.GRADE2_SORTER_WORDS, WorkspaceData.GRADE2_SORTER_VAL_ARRAY)
 
     /** Route a workspace number to its faithful scene (see WorkspaceData). */
     private fun openWorkspace(id: Int) {
@@ -60,9 +70,23 @@ class GameCanvasView(context: Context, private val assetLoader: AssetLoader, pri
             107 -> { puzzleScene.load(WorkspaceData.BRIDGE_107A); sceneManager.show(puzzleScene, "PuzzleScene") }
             109 -> { puzzleScene.load(WorkspaceData.JULIUS_109); sceneManager.show(puzzleScene, "PuzzleScene") }
             203 -> { puzzleScene.load(WorkspaceData.GRAPHIC_203); sceneManager.show(puzzleScene, "PuzzleScene") }
-            110, 210, 310, 510 -> sceneManager.show(sorterScene, "SorterScene")
-            108, 208, 308, 508 -> sceneManager.show(mazeScene, "MazeScene")
+            // ---- 2nd grade (201-219); 203 is the only script shipped on the CD ----
+            219 -> { puzzleScene.load(WorkspaceData.GARDEN_219); sceneManager.show(puzzleScene, "PuzzleScene") }
+            201, 205, 211, 215 -> sceneManager.show(reader2Scene, "ReaderScene")
+            202, 206, 212, 216 -> sceneManager.show(word2Scene, "WordBuildingScene")
+            204, 209, 213, 217 -> sceneManager.show(math2Scene, "MathScene")
+            207, 214 -> sceneManager.show(keyboardScene, "KeyboardScene")
+            208 -> sceneManager.show(mazeScene, "MazeScene")
+            210, 218 -> sceneManager.show(sorter2Scene, "SorterScene")
+            310, 510 -> sceneManager.show(sorterScene, "SorterScene")
+            308, 508 -> sceneManager.show(mazeScene, "MazeScene")
             in 301..319 -> sceneManager.show(keyboardScene, "KeyboardScene")
+            // Grade 1 (101-119): only 107A and 109 have shipped scripts
+            // (DATA107A/DATA109.MPS). The other ws*.mps are not on the ISO
+            // (only the LABRNTH1->107A->203->109 preview chain and the
+            // READER1->SORTER->READER2 demo chain ship loose). Do NOT map
+            // 108->Maze or 110->Sorter: those were guesses, not sourced.
+            in 101..119 -> sceneManager.show(readerScene, "ReaderScene")
             else -> sceneManager.show(readerScene, "ReaderScene")
         }
     }
@@ -110,6 +134,7 @@ class GameCanvasView(context: Context, private val assetLoader: AssetLoader, pri
                 "🎉 Finale Video" -> VideoPlayerActivity.start(context, "video/finale.mp4")
                 "🎥 Video Library" -> sceneManager.show(videoLibraryScene, "VideoLibraryScene")
                 "🗺️ Workspace Hub" -> sceneManager.show(hubScene, "HubScene")
+                "📗 2nd Grade" -> { hubScene.selectGrade(WorkspaceData.Grade.SECOND); sceneManager.show(hubScene, "HubScene") }
             }
             // buttonTouchedAt() already plays the click sound.
             return
