@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.3 — Grade 1 fidelity + 2nd Grade (201–219)
+
+### Added
+- **2nd Grade (201–219)**: dedicated Grade-2 word sets for Reader,
+  Word Building and Sorter; Math in `grade2` mode (addition within 30
+  mixed with subtraction); reconstructed `GARDEN_219` puzzle; "📗 2nd
+  Grade" menu entry pre-selecting Grade 2 in the Workspace Hub.
+- **P800 analysis tool** (`tools/p800_analysis.py`): verifies container/row
+  offsets and rules out fixed run+colour codecs.
+
+### Changed
+- **Workspace data sourced verbatim from the CD scripts**: `DATA107A`
+  ("16 kg" bridge), `DATA109` (Julius Banana prompt lines), `DATA203`
+  (A/A/B/A/A flags, container B, graphics 1601/1607); `SORTER.MPS` arrays
+  transcribed, with random not-yet-used boxes and end on 5 correct keeps.
+
+### Removed
+- Invented `108 → Maze` and `110 → Sorter` workspace mappings (not
+  sourced from any shipped script); 101–119 now fall back to Reader.
+
+### Notes
+- Release APK is signed with a newly generated release keystore (the
+  previous keystore file was not present on the build machine), so
+  installs of older builds must be uninstalled before installing 1.3.
+
 ## Unreleased — Full-media restoration & crash fixes
 
 ### Added
