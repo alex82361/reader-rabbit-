@@ -13,6 +13,7 @@ The app renders entirely on an Android `Canvas` — no WebView, no database, no 
 | Word Building | ✅ Working |
 | Math | ✅ Working |
 | Video Library | ✅ Working — all 37 movies from the original CD |
+| 2nd Grade (201–219) | ✅ Working — dedicated Grade-2 word sets (Reader/Word Building/Sorter), math with addition ≤30 and subtraction, and the reconstructed 219 garden puzzle. Workspace 203 keeps the authentic `DATA203.MPS` data shipped on the 1st-Grade CD (the only 2nd-grade script on the disc); other 201–219 entries use original grade-appropriate content, since no 2nd-grade word lists ship on this CD. Reachable via the "📗 2nd Grade" menu entry or the Workspace Hub. |
 
 See `CHANGELOG.md` for what was restored/fixed, and `DECISIONS.md` for design decisions and scope notes.
 
