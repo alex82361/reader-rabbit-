@@ -55,3 +55,12 @@ WAV (CD: 2,751 WAVs; HD: 7,591). Run:
   34x28 sprite's rows 13-23 drift by +-1/+-2, consistent with a
   predictive/entropy-coded bitstream. Next: attack on the 34x28 sprite,
   e.g. delta/Exp-Golomb or arithmetic-decoder hypotheses.
+
+## P800 pixel codec: CRACKED 2026-12-29
+Row encoding is PackBits-style, not entropy coding:
+  header h <  0x80 : copy next h bytes literally
+  header h >= 0x80 : repeat next byte (h - 0x80) times
+Decoder: `tools/p800_decode.py` (parse + decode + grayscale PNG export).
+Verified exhaustively: all 1,980 P800s in iso/df_cd (283,346 rows) decode
+to exactly w bytes per row. Decoded pixels are grayscale 0-255.
+Example: 4x12 sprite row `83 02 01 d4` -> [02,02,02,d4].
