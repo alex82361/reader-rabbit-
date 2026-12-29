@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.4 — P800 sprite art decoded
+
+### Added
+- **P800 pixel codec cracked** (PackBits-style RLE; `tools/p800_decode.py`):
+  verified against all 1,980 P800 images in the CD extract.
+- **Kotlin `P800Decoder`** (`assets/P800Decoder.kt`) decoding P800 blobs to
+  grayscale bitmaps.
+- **Asset generator** (`tools/p800_to_assets.py`): decodes 1,597 unique
+  P800s (1,980 occurrences) from the DF extract into
+  `assets/images/p800/*.png` (~9 MB total) plus `manifest.json`, loadable
+  via the existing `ArtLoader`.
+
+### Notes
+- Grade 1 (101–119) and 2nd Grade (201–219) content is unchanged from 1.3;
+  this release ships the decoded original sprite art for future scenes.
+- Generated P800 PNGs are local build assets (gitignored, like the other
+  extracted CD art) and are included in the release APK.
+
 ## 1.3 — Grade 1 fidelity + 2nd Grade (201–219)
 
 ### Added
