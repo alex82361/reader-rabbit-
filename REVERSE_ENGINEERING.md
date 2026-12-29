@@ -40,3 +40,18 @@ WAV (CD: 2,751 WAVs; HD: 7,591). Run:
   stored as loose files on the ISO; PREVIEWS.EXE has a 20 KB binary overlay
   (not MPS text), so hub activities are reconstructed from the MPS files
   that do exist (DATA*, SORTER, READER, LABRNTH, LAB, OT3).
+
+## P800 pixel encoding (status: container solved, pixel codec open)
+- Container verified 2026-12-29 (`tools/p800_analysis.py`): tag `P800`,
+  w/h u16le, field 513 (0x0201) + 0, data_len u32le, then `h` u32le row
+  offsets. **Row i starts at `offs[i] + 12`** and the last row ends at
+  `12 + data_len` (offsets are relative to the data_len field, not the
+  data start). ANG header word 7/8 give the embedded P800 offset/length.
+- Pixel codec is variable-length (~0.8-7.1 bits/px across the two
+  640x480 samples) and is NOT a fixed (run-length, colour) bit-packed
+  scheme: exhaustive 1-9/1-8-bit MSB/LSB probe in `p800_analysis.py`
+  never consumes rows exactly (best: 8/28 rows). Flat regions emit
+  near-repeating byte patterns (`c9`/`cb`, `bc`/`be`/`bf`) and the
+  34x28 sprite's rows 13-23 drift by +-1/+-2, consistent with a
+  predictive/entropy-coded bitstream. Next: attack on the 34x28 sprite,
+  e.g. delta/Exp-Golomb or arithmetic-decoder hypotheses.
